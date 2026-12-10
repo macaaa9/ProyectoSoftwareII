@@ -1,6 +1,6 @@
 # Papiers · Sistema de inventario con microservicios
 
-Proyecto de **Ingeniería de Software II** (UNIMINUTO). Papiers gestiona catálogo, inventario, compras, notificaciones,
+Proyecto de **Ingeniería de Software II** (Unal). Papiers gestiona catálogo, inventario, compras, notificaciones,
 auditoría y reportes de una papelería. Cada área es un microservicio independiente, con su propia base de datos.
 Todos se exponen únicamente a través de un **API Gateway**.
 

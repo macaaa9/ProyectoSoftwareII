@@ -16,6 +16,7 @@ data:
   CONSUL_URL: http://consul:8500
   APP_TZ: America/Bogota
   LOG_LEVEL: INFO
+  AUTO_CREATE_TABLES: "true"
 ---
 apiVersion: v1
 kind: Secret
@@ -26,7 +27,7 @@ type: Opaque
 stringData:
   DB_USER: reportes
   DB_PASSWORD: reportes_pass
-  RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2F
+  RABBITMQ_URL: amqp://papiers:papiers123@rabbitmq:5672/%2F
 ---
 # API HTTP: 2 réplicas
 apiVersion: apps/v1

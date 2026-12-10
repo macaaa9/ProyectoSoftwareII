@@ -1,0 +1,201 @@
+# ==========================================
+# SECRET - CREDENCIALES DE PURCHASE
+# ==========================================
+apiVersion: v1
+kind: Secret
+metadata:
+  name: purchase-secret
+  namespace: papiers
+type: Opaque
+stringData:
+  DB_USERNAME: purchase
+  DB_PASSWORD: purchase_pw
+  MYSQL_USER: purchase
+  MYSQL_PASSWORD: purchase_pw
+  MYSQL_ROOT_PASSWORD: root
+
+---
+# ==========================================
+# CONFIGMAP - CONFIGURACION DE PURCHASE
+# ==========================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: purchase-config
+  namespace: papiers
+data:
+  DB_CONNECTION: mysql
+  DB_DATABASE: papiers_purchase
+  DB_HOST: mysql-purchase
+  DB_PORT: "3306"
+
+  CATALOG_URL: http://catalog:8000
+  INVENTORY_URL: http://inventory:8000
+  NOTIFICATIONS_URL: http://notifications:8000
+
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_USER: papiers
+
+  VALIDATE_PRODUCTS: "true"
+
+---
+# ==========================================
+# PVC - ALMACENAMIENTO MYSQL PURCHASE
+# ==========================================
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: datos-mysql-purchase
+  namespace: papiers
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 1Gi
+
+---
+# ==========================================
+# MYSQL PURCHASE - STATEFULSET
+# ==========================================
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql-purchase
+  namespace: papiers
+spec:
+  serviceName: mysql-purchase
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql-purchase
+  template:
+    metadata:
+      labels:
+        app: mysql-purchase
+    spec:
+      containers:
+        - name: mysql-purchase
+          image: mysql:8.4
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_DATABASE
+              value: papiers_purchase
+            - name: MYSQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: purchase-secret
+                  key: MYSQL_USER
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: purchase-secret
+                  key: MYSQL_PASSWORD
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: purchase-secret
+                  key: MYSQL_ROOT_PASSWORD
+          volumeMounts:
+            - name: mysql-purchase-storage
+              mountPath: /var/lib/mysql
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD"
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD"
+            initialDelaySeconds: 60
+            periodSeconds: 20
+      volumes:
+        - name: mysql-purchase-storage
+          persistentVolumeClaim:
+            claimName: datos-mysql-purchase
+
+---
+# ==========================================
+# SERVICE MYSQL PURCHASE
+# ==========================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-purchase
+  namespace: papiers
+spec:
+  clusterIP: None
+  selector:
+    app: mysql-purchase
+  ports:
+    - port: 3306
+      targetPort: 3306
+
+---
+# ==========================================
+# DEPLOYMENT PURCHASE
+# ==========================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: purchase
+  namespace: papiers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: purchase
+  template:
+    metadata:
+      labels:
+        app: purchase
+    spec:
+      containers:
+        - name: purchase
+          image: proyectosoftwareii-purchase:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: purchase-config
+          env:
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: purchase-secret
+                  key: DB_USERNAME
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: purchase-secret
+                  key: DB_PASSWORD
+            - name: RABBITMQ_PASSWORD
+              value: papiers123
+
+---
+# ==========================================
+# SERVICE PURCHASE
+# ==========================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: purchase
+  namespace: papiers
+spec:
+  type: ClusterIP
+  selector:
+    app: purchase
+  ports:
+    - port: 8000
+      targetPort: 8000
+      protocol: TCP

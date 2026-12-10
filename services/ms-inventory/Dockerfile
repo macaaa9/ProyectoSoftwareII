@@ -21,6 +21,12 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 # Directorio de trabajo
 WORKDIR /var/www
 
+# Copiar el proyecto Laravel
+COPY . .
+
+# Instalar dependencias de Laravel
+RUN composer install --no-interaction --prefer-dist --optimize-autoloader
+
 # Puerto
 EXPOSE 8000
 
