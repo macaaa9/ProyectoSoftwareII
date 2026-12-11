@@ -244,6 +244,27 @@ kubectl delete namespace papiers                       # borrar todo, incluidos 
 > Las NetworkPolicy solo se aplican si el plugin de red del clúster las soporta. Por ejemplo, Calico: `minikube start --cni=calico`.
 > En un clúster sin ese soporte se crean, pero no bloquean el tráfico.
 
+## Frontend web
+
+Aplicación Laravel + Bootstrap (`frontend/`) que consume **solo el API Gateway**, con el JWT del usuario:
+
+| Pantalla | Datos | Requerimiento |
+|---|---|---|
+| Login | `POST /auth/login` (ms-identity) | RF08 |
+| Dashboard | Valor del inventario, unidades, % de quiebre, semáforo de stock, mayor rotación (`/reportes/dashboard`) y catálogo | RF14, RF09 |
+| Productos | Listado con búsqueda por nombre o código (`/products?q=`) | RF01, RF12 |
+| Existencias | Stock por producto y bodega, filtro por estado (`/reportes/existencias`) | RF04, RF05 |
+| Kardex | Quién, cuándo y qué movimiento se hizo (`/auditoria`) | RF10 |
+
+Si el token expira, el frontend cierra la sesión y vuelve al login.
+
+```bash
+bash scripts/frontend-demo.sh          # con el gateway de minikube → http://127.0.0.1:8006
+API_GATEWAY_URL=http://127.0.0.1:8000 bash scripts/frontend-demo.sh   # con docker compose
+```
+
+El script usa Docker para compilar los estilos (Node) y servir la aplicación (PHP 8.4), así que no hace falta instalarlos.
+
 ## Autenticación y autorización
 
 El API Gateway valida el JWT de **todas** las peticiones antes de reenviarlas (`gateway/app/Http/Middleware/JwtMiddleware.php`):

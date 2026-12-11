@@ -11,7 +11,7 @@ class ApiService
     public function __construct()
     {
             $this->gateway = rtrim(
-            config('services.gateway_url', 'http://127.0.0.1:8000'),
+            config('services.papiers.gateway_url', 'http://127.0.0.1:8000'),
             '/'
         );
     }

@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ReportesController;
 
 // Ruta principal
 Route::get('/', function () {
@@ -31,6 +32,13 @@ Route::middleware('guest')->group(function () {
     // Productos
     Route::get('/products', [ProductController::class, 'index'])
         ->name('products.index');
+
+    // Inventario (ms-reportes) y kardex (ms-auditoria)
+    Route::get('/existencias', [ReportesController::class, 'existencias'])
+        ->name('reportes.existencias');
+
+    Route::get('/kardex', [ReportesController::class, 'auditoria'])
+        ->name('reportes.auditoria');
 
     // Cerrar sesión
     Route::post('/logout', [AuthController::class, 'logout'])

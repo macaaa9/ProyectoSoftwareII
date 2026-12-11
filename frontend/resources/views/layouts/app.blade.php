@@ -55,6 +55,9 @@
     <div class="d-flex align-items-center gap-3 text-white">
         <span>
             {{ session('user.name') ?? 'Usuario' }}
+            @if (session('user.role'))
+                <span class="badge bg-secondary ms-1">{{ session('user.role') }}</span>
+            @endif
         </span>
 
         <form action="{{ route('logout') }}" method="POST">
@@ -83,19 +86,17 @@
                 Productos
             </a>
 
-            <a href="#">Categorías</a>
-            <a href="#">Proveedores</a>
-
             <h6 class="section-title">INVENTARIO</h6>
 
-            <a href="#">Existencias</a>
-            <a href="#">Movimientos</a>
+            <a href="{{ route('reportes.existencias') }}"
+               class="{{ request()->routeIs('reportes.existencias') ? 'active' : '' }}">
+                Existencias
+            </a>
 
-            <h6 class="section-title">ADMINISTRACIÓN</h6>
-
-            <a href="#">Usuarios</a>
-            <a href="#">Roles</a>
-            <a href="#">Configuración</a>
+            <a href="{{ route('reportes.auditoria') }}"
+               class="{{ request()->routeIs('reportes.auditoria') ? 'active' : '' }}">
+                Kardex (auditoría)
+            </a>
 
         </aside>
 
