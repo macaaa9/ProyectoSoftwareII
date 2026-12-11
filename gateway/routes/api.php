@@ -18,25 +18,34 @@ Route::post('/auth/login', [ProxyController::class, 'login']);
 Route::middleware('jwt')->group(function () {
 
     // ======================================
-    // ROLES
+    // ADMINISTRACION: usuarios y roles (RF07)
+    // Solo el rol Administrator; los demas roles reciben 403.
     // ======================================
 
-    Route::get('/roles', [ProxyController::class, 'getRoles']);
-    Route::post('/roles', [ProxyController::class, 'createRole']);
-    Route::get('/roles/{id}', [ProxyController::class, 'showRole']);
-    Route::put('/roles/{id}', [ProxyController::class, 'updateRole']);
-    Route::delete('/roles/{id}', [ProxyController::class, 'deleteRole']);
+    Route::middleware('jwt:Administrator')->group(function () {
+
+        // ======================================
+        // ROLES
+        // ======================================
+
+        Route::get('/roles', [ProxyController::class, 'getRoles']);
+        Route::post('/roles', [ProxyController::class, 'createRole']);
+        Route::get('/roles/{id}', [ProxyController::class, 'showRole']);
+        Route::put('/roles/{id}', [ProxyController::class, 'updateRole']);
+        Route::delete('/roles/{id}', [ProxyController::class, 'deleteRole']);
 
 
-    // ======================================
-    // USERS
-    // ======================================
+        // ======================================
+        // USERS
+        // ======================================
 
-    Route::get('/users', [ProxyController::class, 'getUsers']);
-    Route::post('/users', [ProxyController::class, 'createUser']);
-    Route::get('/users/{id}', [ProxyController::class, 'showUser']);
-    Route::put('/users/{id}', [ProxyController::class, 'updateUser']);
-    Route::delete('/users/{id}', [ProxyController::class, 'deleteUser']);
+        Route::get('/users', [ProxyController::class, 'getUsers']);
+        Route::post('/users', [ProxyController::class, 'createUser']);
+        Route::get('/users/{id}', [ProxyController::class, 'showUser']);
+        Route::put('/users/{id}', [ProxyController::class, 'updateUser']);
+        Route::delete('/users/{id}', [ProxyController::class, 'deleteUser']);
+
+    });
 
 
     // ======================================

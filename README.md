@@ -244,20 +244,40 @@ kubectl delete namespace papiers                       # borrar todo, incluidos 
 > Las NetworkPolicy solo se aplican si el plugin de red del clúster las soporta. Por ejemplo, Calico: `minikube start --cni=calico`.
 > En un clúster sin ese soporte se crean, pero no bloquean el tráfico.
 
+## Autenticación y autorización
+
+El API Gateway valida el JWT de **todas** las peticiones antes de reenviarlas (`gateway/app/Http/Middleware/JwtMiddleware.php`):
+
+| Ruta | Requiere |
+|---|---|
+| `POST /api/auth/login` | nada (emite el token) |
+| `/api/reportes/health`, `/api/auditoria/health`, `/docs`, `/openapi.yaml` | nada (salud y documentación) |
+| `/api/users`, `/api/roles` | token con rol **Administrator** (otro rol → 403) |
+| Todas las demás | token válido de cualquier rol |
+
+Sin token, o con un token inválido o expirado, el gateway responde **401** y la petición no llega al microservicio.
+El token lo firma ms-identity (HS256) y el gateway lo verifica con el mismo `JWT_SECRET` (Secret `laravel-secretos` en Kubernetes).
+Con un token válido, el gateway reenvía al microservicio `X-User-Id` y `X-User-Role`.
+
 ## Ejemplo de flujo completo
 
 ```bash
-G=http://localhost:8000/api
-H='-H Content-Type:application/json -H Accept:application/json'
+G=http://localhost:8000/api          # en Kubernetes: $(minikube service gateway -n papiers --url)/api
 
-curl -s $H -X POST $G/categories -d '{"name":"Papelería"}'
-curl -s $H -X POST $G/products   -d '{"code":"P-0001","name":"Cuaderno argollado","category_id":1,"unit":"und","price":4500}'
-curl -s $H -X POST $G/inventory  -d '{"product_id":1,"quantity":50,"minimum_stock":10}'
-curl -s $H -X POST $G/inventory/1/movements -d '{"type":"exit","quantity":45,"description":"Venta mostrador"}'
+# 1. Iniciar sesion: todas las rutas, salvo el login y la salud de los servicios, exigen el JWT
+TOKEN=$(curl -s -X POST $G/auth/login -H 'Content-Type: application/json' -H 'Accept: application/json' \
+  -d '{"email":"admin@papiers.test","password":"Admin12345!"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["access_token"])')
+H=(-H "Content-Type: application/json" -H "Accept: application/json" -H "Authorization: Bearer $TOKEN")
+
+# 2. Producto, inventario y una venta
+curl -s "${H[@]}" -X POST $G/categories -d '{"name":"Papelería"}'
+curl -s "${H[@]}" -X POST $G/products   -d '{"code":"P-0001","name":"Cuaderno argollado","category_id":1,"unit":"und","price":4500}'
+curl -s "${H[@]}" -X POST $G/inventory  -d '{"product_id":1,"quantity":50,"minimum_stock":10}'
+curl -s "${H[@]}" -X POST $G/inventory/1/movements -d '{"type":"exit","quantity":45,"description":"Venta mostrador"}'
 
 # Unos segundos después, el evento ya llegó por RabbitMQ:
-curl -s "$G/reportes/existencias?producto=1"   # cantidad 5, estado stock_bajo
-curl -s "$G/auditoria?producto=1"              # MOVIMIENTO_SALIDA, 50 → 5
+curl -s "${H[@]}" "$G/reportes/existencias?producto=1"   # cantidad 5, estado stock_bajo
+curl -s "${H[@]}" "$G/auditoria?producto=1"              # MOVIMIENTO_SALIDA, 50 → 5
 ```
 
 ## Pruebas
@@ -288,12 +308,24 @@ python ejecutar.py                            # las 15 en modo automático (~10 
 locust -f locustfile.py --class-picker        # modo manual: http://localhost:8089
 ```
 
-**Resultados (docker compose, a través del gateway): 15 de 15 pruebas cumplen su meta, con 0 % de errores.**
-Detalle en [`pruebas-rendimiento/ms-auditoria-reportes/resultados/RESULTADOS.md`](pruebas-rendimiento/ms-auditoria-reportes/resultados/RESULTADOS.md).
+**Resultados finales en Kubernetes (a través del gateway): 15 de 15 pruebas cumplen su meta.**
+Análisis completo, con la comparación antes/después y el diagnóstico, en
+[`pruebas-rendimiento/ms-auditoria-reportes/RESULTADOS_K8S.md`](pruebas-rendimiento/ms-auditoria-reportes/RESULTADOS_K8S.md).
 
-Hallazgo principal: en estrés (50 usuarios sin pausa) el gateway atiende unas 33 peticiones/s, frente a unas 170 directo al servicio.
-El cuello de botella es `php artisan serve`, que atiende una petición a la vez. Mejoras propuestas: más procesos de PHP
-(`PHP_CLI_SERVER_WORKERS`), Nginx con PHP-FPM y caché del dashboard.
+| Prueba de estrés P10 (50 usuarios sin pausa) | Antes | Final |
+|---|---|---|
+| Peticiones/s | 34,8 | **81,5 (+134 %)** |
+| p95 | 1500 ms | **1300 ms** |
+
+Se encontraron y corrigieron dos cuellos de botella:
+
+1. **El gateway atendía una petición a la vez** (`php artisan serve`). Ahora usa 4 procesos PHP por pod
+   (`PHP_CLI_SERVER_WORKERS=4`) y escala con HPA.
+2. **ms-reportes quedaba frenado por su límite de 0,5 CPU** (*throttling* en el 69–81 % de las ventanas de CPU,
+   medido en `cpu.stat`). El límite subió a 1,5 CPU.
+
+Los resultados anteriores con docker compose siguen en
+[`resultados/RESULTADOS.md`](pruebas-rendimiento/ms-auditoria-reportes/resultados/RESULTADOS.md).
 
 ### Pruebas manuales (Thunder Client / Postman)
 

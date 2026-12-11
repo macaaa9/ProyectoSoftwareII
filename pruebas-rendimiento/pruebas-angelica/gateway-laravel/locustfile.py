@@ -21,6 +21,23 @@ EMAIL = os.getenv("ADMIN_EMAIL", "admin@papiers.test")
 CLAVE = os.getenv("ADMIN_PASSWORD", "Admin12345!")
 HEADERS = {"Accept": "application/json"}
 
+
+def _token():
+    """El gateway exige JWT: se inicia sesion una vez al cargar la prueba y el token se usa en todas
+    las peticiones. P02 sigue midiendo el login por separado."""
+    if os.getenv("API_TOKEN"):
+        return os.environ["API_TOKEN"]
+    try:
+        r = requests.post(f"{GATEWAY}/auth/login", headers=HEADERS, timeout=15,
+                          json={"email": EMAIL, "password": CLAVE})
+        r.raise_for_status()
+        return r.json()["access_token"]
+    except Exception as e:  # noqa: BLE001
+        raise SystemExit(f"No se pudo iniciar sesion en {GATEWAY}/auth/login ({e})")
+
+
+HEADERS["Authorization"] = f"Bearer {_token()}"
+
 # Ids reales que se cargan una sola vez al iniciar la prueba (los crea sembrar.py)
 DATOS = {"productos": [], "proveedores": [], "categoria": None}
 
