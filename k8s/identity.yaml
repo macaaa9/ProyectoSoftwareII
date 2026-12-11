@@ -1,3 +1,4 @@
+# ms-identity · Laravel · usuarios, roles y login con JWT
 apiVersion: v1
 kind: Secret
 metadata:
@@ -6,56 +7,51 @@ metadata:
 type: Opaque
 stringData:
   DB_PASSWORD: "papiers123"
-
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: identity
   namespace: papiers
+  labels: { app: identity }
 spec:
   replicas: 1
   selector:
-    matchLabels:
-      app: identity
+    matchLabels: { app: identity }
   template:
     metadata:
-      labels:
-        app: identity
+      labels: { app: identity }
     spec:
       containers:
         - name: identity
-          image: proyectosoftwareii-identity:latest
+          image: papiers/identity:1.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
+          envFrom:
+            - configMapRef: { name: laravel-comun }
+            - secretRef: { name: laravel-secretos }
           env:
-            - name: DB_CONNECTION
-              value: "mysql"
-            - name: DB_HOST
-              value: "mysql"
-            - name: DB_PORT
-              value: "3306"
-            - name: DB_DATABASE
-              value: "papiers_identity"
-            - name: DB_USERNAME
-              value: "papiers"
+            - { name: SERVICE_NAME, value: ms-identity }
+            - { name: DB_CONNECTION, value: mysql }
+            - { name: DB_HOST, value: mysql }
+            - { name: DB_PORT, value: "3306" }
+            - { name: DB_DATABASE, value: papiers_identity }
+            - { name: DB_USERNAME, value: papiers }
             - name: DB_PASSWORD
               valueFrom:
-                secretKeyRef:
-                  name: identity-db-secret
-                  key: DB_PASSWORD
+                secretKeyRef: { name: identity-db-secret, key: DB_PASSWORD }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
           readinessProbe:
-            tcpSocket:
-              port: 8000
-            initialDelaySeconds: 15
+            tcpSocket: { port: 8000 }
+            initialDelaySeconds: 10
             periodSeconds: 10
           livenessProbe:
-            tcpSocket:
-              port: 8000
+            tcpSocket: { port: 8000 }
             initialDelaySeconds: 30
             periodSeconds: 15
-
 ---
 apiVersion: v1
 kind: Service
@@ -64,10 +60,6 @@ metadata:
   namespace: papiers
 spec:
   type: ClusterIP
-  selector:
-    app: identity
+  selector: { app: identity }
   ports:
-    - name: http
-      port: 8000
-      targetPort: 8000
-      protocol: TCP
+    - { name: http, port: 8000, targetPort: 8000, protocol: TCP }

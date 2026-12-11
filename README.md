@@ -67,10 +67,11 @@ que no se pueden procesar a una cola de errores (DLQ).
 
 ## Requisitos
 
-- Docker y Docker Compose
+- Docker y Docker Compose (desarrollo local)
+- Kubernetes (Docker Desktop, minikube o kind) y `kubectl` (despliegue, ver [Despliegue en Kubernetes](#despliegue-en-kubernetes))
 - Python 3.10 o superior (solo para las pruebas de rendimiento)
 
-## Puesta en marcha
+## Puesta en marcha (desarrollo local con Docker Compose)
 
 ```bash
 git clone https://github.com/macaaa9/ProyectoSoftwareII.git
@@ -107,6 +108,141 @@ Para apagar sin perder datos: `docker compose down`. Con `docker compose down -v
 | 8500 | Consul | `http://localhost:8500/ui` |
 
 Los microservicios **no** publican puertos. Por ejemplo, `http://localhost:8007` (ms-reportes) debe rechazar la conexión.
+
+## Despliegue en Kubernetes
+
+Kubernetes es el entorno de despliegue del proyecto. Docker Compose (sección anterior) se usa solo para el desarrollo local.
+Los manifiestos están en [`k8s/`](k8s/) y todo se despliega en el namespace `papiers`.
+
+### Qué se despliega
+
+| Manifiesto | Recursos | Para qué |
+|---|---|---|
+| `00-namespace.yaml` | Namespace | Aísla todo el sistema en `papiers` |
+| `01-config-comun.yaml` | ConfigMap `laravel-comun`, Secret `laravel-secretos` | Variables comunes de los servicios Laravel: `APP_KEY`, `JWT_SECRET`, RabbitMQ y logs a `stderr` |
+| `infra-dev.yaml` | StatefulSet + Service `mysql`, Deployments + Services `rabbitmq` y `consul` | MySQL con un volumen persistente (PVC) y un esquema y usuario propios por servicio. También el broker de eventos y el descubrimiento de servicios |
+| `gateway.yaml` | Deployment + Service **NodePort 30000** | API Gateway: el **único** servicio expuesto fuera del clúster |
+| `identity.yaml`, `catalog.yaml`, `inventory.yaml`, `notifications.yaml` | Secret + Deployment + Service ClusterIP | Microservicios Laravel |
+| `purchase.yaml` | ConfigMap, Secret, PVC, StatefulSet `mysql-purchase`, Deployment + Service | ms-purchase con su propia instancia de MySQL |
+| `ms-auditoria.yaml`, `ms-reportes.yaml` | ConfigMap, Secret, Deployment API (2 réplicas), Deployment worker, Service, NetworkPolicy | Servicios Flask, su consumidor de RabbitMQ y la regla de red: solo el gateway y Consul pueden llamarlos |
+| `hpa.yaml` | 3 HorizontalPodAutoscaler | Escalado automático por CPU de `gateway` (1–4), `inventory` (1–3) y `ms-reportes` (2–5) |
+
+Cada contenedor declara `requests`/`limits` de CPU y memoria y tiene sondas `readiness`/`liveness`.
+Las credenciales están en Secrets. Son credenciales de desarrollo del proyecto de aula, no de producción.
+
+### Requisitos
+
+- Un clúster local. Puede ser **Docker Desktop** con Kubernetes activado (Settings → Kubernetes → Enable), **minikube** o **kind**.
+- `kubectl` y Docker.
+- **metrics-server**, que el HPA necesita para medir la CPU:
+
+```bash
+# minikube
+minikube addons enable metrics-server
+
+# Docker Desktop o kind (en Windows, desde Git Bash)
+kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+kubectl -n kube-system patch deployment metrics-server --type=json \
+  -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
+
+kubectl top nodes   # unos 60 s después debe mostrar el consumo de CPU
+```
+
+### Despliegue con un comando
+
+```bash
+bash scripts/k8s-desplegar.sh            # construye las imágenes, aplica k8s/, espera, migra y crea el administrador
+bash scripts/k8s-desplegar.sh --sin-build  # lo mismo, sin reconstruir las imágenes
+```
+
+El script detecta si el clúster es minikube o kind y les carga las imágenes. En Docker Desktop no hace falta, porque comparte las imágenes con Docker.
+
+### Paso a paso (lo que hace el script)
+
+```bash
+# 1. Construir una imagen por microservicio
+docker build -t papiers/gateway:1.0       gateway
+docker build -t papiers/identity:1.0      services/ms-identity
+docker build -t papiers/catalog:1.0       services/ms-catalog
+docker build -t papiers/inventory:1.0     services/ms-inventory
+docker build -t papiers/purchase:1.0      services/ms-purchase
+docker build -t papiers/notifications:1.0 services/ms-notifications
+docker build -t papiers/ms-auditoria:1.0  services/ms-auditoria
+docker build -t papiers/ms-reportes:1.0   services/ms-reportes
+#    Solo en minikube: minikube image load papiers/<servicio>:1.0  (por cada imagen)
+
+# 2. Aplicar los manifiestos
+kubectl apply -f k8s/00-namespace.yaml
+kubectl apply -f k8s/
+
+# 3. Esperar a que todo esté listo
+kubectl -n papiers get pods -w            # todos en Running y READY 1/1
+
+# 4. Solo la primera vez: tablas y usuario administrador
+kubectl -n papiers exec deploy/identity      -- php artisan migrate --force
+kubectl -n papiers exec deploy/catalog       -- php artisan migrate --force
+kubectl -n papiers exec deploy/inventory     -- php artisan migrate --force
+kubectl -n papiers exec deploy/purchase      -- php artisan migrate --force
+kubectl -n papiers exec deploy/notifications -- php artisan migrate --force
+kubectl -n papiers exec deploy/identity      -- php artisan db:seed --force
+```
+
+Las tablas de ms-auditoria y ms-reportes se crean solas al arrancar (`AUTO_CREATE_TABLES=true`).
+
+### Acceso
+
+Solo el gateway es accesible desde fuera del clúster:
+
+| Clúster | URL del API |
+|---|---|
+| Docker Desktop | `http://localhost:30000/api` |
+| minikube | `minikube service gateway -n papiers --url` y se agrega `/api` |
+| Cualquiera | `kubectl -n papiers port-forward svc/gateway 8000:8000` → `http://localhost:8000/api` |
+
+```bash
+curl http://localhost:30000/api/reportes/health
+curl http://localhost:30000/api/auditoria/health
+```
+
+Usuario administrador: `admin@papiers.test` / `Admin12345!`.
+
+> `port-forward` envía todo el tráfico a **un solo pod**. Para las pruebas de carga y para ver el escalado se usa el NodePort,
+> que reparte las peticiones entre todas las réplicas.
+
+### Escalado
+
+```bash
+# Manual: escalar un servicio sin tocar los demás
+kubectl -n papiers scale deployment/inventory --replicas=3
+
+# Automático (HPA): dejar esto abierto mientras corre la prueba de estrés de Locust
+kubectl -n papiers get hpa -w
+kubectl -n papiers get pods -l app=gateway -w
+```
+
+Para correr las pruebas de rendimiento contra Kubernetes basta con cambiar el destino:
+
+```bash
+GATEWAY_URL=http://localhost:30000/api python ejecutar.py --entorno "Kubernetes · Docker Desktop · <equipo>"
+```
+
+Con la prueba de estrés (P15, 50 usuarios sin pausa), el gateway supera el 60 % de CPU y el HPA agrega réplicas (máximo 4).
+Cuando termina la carga, vuelve a 1 después de la ventana de estabilización (60 s).
+
+### Observabilidad y operación
+
+```bash
+kubectl -n papiers get pods,svc,hpa                    # estado general
+kubectl -n papiers logs deploy/gateway -f              # logs de un servicio (Laravel escribe en stderr)
+kubectl -n papiers logs deploy/ms-reportes-worker -f   # eventos que consume el worker
+kubectl -n papiers top pods                            # CPU y memoria por pod
+kubectl -n papiers describe pod <pod>                  # eventos si un pod no arranca
+kubectl -n papiers port-forward svc/rabbitmq 15672     # consola de RabbitMQ en http://localhost:15672
+kubectl delete namespace papiers                       # borrar todo, incluidos los volúmenes
+```
+
+> Las NetworkPolicy solo se aplican si el plugin de red del clúster las soporta. Por ejemplo, Calico: `minikube start --cni=calico`.
+> En un clúster sin ese soporte se crean, pero no bloquean el tráfico.
 
 ## Ejemplo de flujo completo
 
@@ -167,7 +303,7 @@ Se importan en Thunder Client desde **Collections → Import → Postman**.
 ## Estructura del repositorio
 
 ```
-├── docker-compose.yml          # Orquestación de todos los contenedores
+├── docker-compose.yml          # Entorno de desarrollo local
 ├── gateway/                    # API Gateway (Laravel)
 ├── services/
 │   ├── ms-identity/            # Laravel
@@ -178,8 +314,8 @@ Se importan en Thunder Client desde **Collections → Import → Postman**.
 │   ├── ms-auditoria/           # Flask · API + worker de RabbitMQ
 │   └── ms-reportes/            # Flask · API + worker de RabbitMQ
 ├── pruebas-rendimiento/        # Pruebas Locust y resultados
-├── scripts/                    # Generador de eventos de prueba
-└── k8s/                        # Manifiestos de Kubernetes (no se usan en esta fase)
+├── scripts/                    # Despliegue en Kubernetes y generador de eventos de prueba
+└── k8s/                        # Manifiestos de Kubernetes (despliegue oficial, con HPA)
 ```
 
 ## Equipo
