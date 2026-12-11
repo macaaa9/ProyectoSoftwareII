@@ -87,6 +87,16 @@ Route::middleware('jwt')->group(function () {
 
 
     // ======================================
+    // NOTIFICATIONS
+    // ======================================
+
+    Route::any(
+        '/notifications/{any?}',
+        [ProxyController::class, 'notifications']
+    )->where('any', '.*');
+
+
+    // ======================================
     // CATEGORIES
     // ======================================
 

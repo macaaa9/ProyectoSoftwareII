@@ -133,6 +133,11 @@ class ProxyController extends Controller
         return $this->forward($request, 'purchase');
     }
 
+    public function notifications(Request $request): Response
+    {
+        return $this->forward($request, 'notifications');
+    }
+
     // ==========================================
     // INVENTORY
     // ==========================================
