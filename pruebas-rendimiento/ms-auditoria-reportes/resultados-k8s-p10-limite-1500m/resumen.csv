@@ -1,0 +1,2 @@
+Prueba,Descripción,Usuarios,Duración (s),Peticiones,Peticiones/s,Promedio (ms),p50 (ms),p95 (ms),p99 (ms),Máx (ms),% error,Meta p95 (ms),Meta % error,Resultado
+P10,"Estrés: dashboard sin pausa, 50 usuarios",50,30,2669,91.9,500,510.0,740.0,800.0,909,0.0,2000,5,CUMPLE

@@ -1,0 +1,80 @@
+== 00:18:07
+minikube   529m   6%    3165Mi   20%   
+rabbitmq-66c5bdbd47-ttprj              254m   146Mi   
+mysql-0                                16m    479Mi   
+consul-c44dbcc76-ngqtk                 13m    41Mi    
+mysql-purchase-0                       12m    455Mi   
+inventory-c8d84cf57-8b7jw              1m     69Mi    
+ms-auditoria-7dc4d9c7ff-jk952          1m     103Mi   
+== 00:18:18
+minikube   529m   6%    3165Mi   20%   
+rabbitmq-66c5bdbd47-ttprj              254m   146Mi   
+mysql-0                                16m    479Mi   
+consul-c44dbcc76-ngqtk                 13m    41Mi    
+mysql-purchase-0                       12m    455Mi   
+inventory-c8d84cf57-8b7jw              1m     69Mi    
+ms-auditoria-7dc4d9c7ff-jk952          1m     103Mi   
+== 00:18:29
+minikube   529m   6%    3165Mi   20%   
+rabbitmq-66c5bdbd47-ttprj              254m   146Mi   
+mysql-0                                16m    479Mi   
+consul-c44dbcc76-ngqtk                 13m    41Mi    
+mysql-purchase-0                       12m    455Mi   
+inventory-c8d84cf57-8b7jw              1m     69Mi    
+ms-auditoria-7dc4d9c7ff-jk952          1m     103Mi   
+== 00:18:39
+minikube   529m   6%    3165Mi   20%   
+rabbitmq-66c5bdbd47-ttprj              254m   146Mi   
+mysql-0                                16m    479Mi   
+consul-c44dbcc76-ngqtk                 13m    41Mi    
+mysql-purchase-0                       12m    455Mi   
+inventory-c8d84cf57-8b7jw              1m     69Mi    
+ms-auditoria-7dc4d9c7ff-jk952          1m     103Mi   
+== 00:18:50
+minikube   529m   6%    3165Mi   20%   
+rabbitmq-66c5bdbd47-ttprj              254m   146Mi   
+mysql-0                                16m    479Mi   
+consul-c44dbcc76-ngqtk                 13m    41Mi    
+mysql-purchase-0                       12m    455Mi   
+inventory-c8d84cf57-8b7jw              1m     69Mi    
+ms-auditoria-7dc4d9c7ff-jk952          1m     103Mi   
+== 00:19:00
+minikube   1373m   17%   3172Mi   20%   
+mysql-0                                279m   479Mi   
+rabbitmq-66c5bdbd47-ttprj              265m   146Mi   
+ms-reportes-68dd7d687c-5mt46           217m   126Mi   
+ms-reportes-68dd7d687c-gmrpk           180m   126Mi   
+gateway-d7b98944-xk6sk                 139m   76Mi    
+consul-c44dbcc76-ngqtk                 13m    40Mi    
+== 00:19:11
+minikube   1373m   17%   3172Mi   20%   
+mysql-0                                279m   479Mi   
+rabbitmq-66c5bdbd47-ttprj              265m   146Mi   
+ms-reportes-68dd7d687c-5mt46           217m   126Mi   
+ms-reportes-68dd7d687c-gmrpk           180m   126Mi   
+gateway-d7b98944-xk6sk                 139m   76Mi    
+consul-c44dbcc76-ngqtk                 13m    40Mi    
+== 00:19:22
+minikube   1373m   17%   3172Mi   20%   
+mysql-0                                279m   479Mi   
+rabbitmq-66c5bdbd47-ttprj              265m   146Mi   
+ms-reportes-68dd7d687c-5mt46           217m   126Mi   
+ms-reportes-68dd7d687c-gmrpk           180m   126Mi   
+gateway-d7b98944-xk6sk                 139m   76Mi    
+consul-c44dbcc76-ngqtk                 13m    40Mi    
+== 00:19:32
+minikube   1373m   17%   3172Mi   20%   
+mysql-0                                279m   479Mi   
+rabbitmq-66c5bdbd47-ttprj              265m   146Mi   
+ms-reportes-68dd7d687c-5mt46           217m   126Mi   
+ms-reportes-68dd7d687c-gmrpk           180m   126Mi   
+gateway-d7b98944-xk6sk                 139m   76Mi    
+consul-c44dbcc76-ngqtk                 13m    40Mi    
+== 00:19:43
+minikube   1373m   17%   3172Mi   20%   
+mysql-0                                279m   479Mi   
+rabbitmq-66c5bdbd47-ttprj              265m   146Mi   
+ms-reportes-68dd7d687c-5mt46           217m   126Mi   
+ms-reportes-68dd7d687c-gmrpk           180m   126Mi   
+gateway-d7b98944-xk6sk                 139m   76Mi    
+consul-c44dbcc76-ngqtk                 13m    40Mi    

@@ -19,6 +19,11 @@ spec:
         - name: gateway
           image: papiers/gateway:1.0
           imagePullPolicy: IfNotPresent
+          # Optimizacion medida en las pruebas de rendimiento (antes/despues):
+          # php artisan serve atiende una peticion a la vez por proceso. Mientras el gateway espera la
+          # respuesta de un microservicio, las demas peticiones hacen fila. Con 4 procesos atiende 4 en paralelo.
+          # --no-reload es necesario para que Laravel respete PHP_CLI_SERVER_WORKERS.
+          command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000", "--no-reload"]
           ports:
             - containerPort: 8000
           envFrom:
@@ -26,6 +31,7 @@ spec:
             - secretRef: { name: laravel-secretos }
           env:
             - { name: SERVICE_NAME, value: api-gateway }
+            - { name: PHP_CLI_SERVER_WORKERS, value: "4" }
             # El gateway no tiene base de datos propia
             - { name: CACHE_STORE, value: array }
             - { name: SESSION_DRIVER, value: array }
@@ -39,7 +45,7 @@ spec:
             - { name: REPORTS_URL, value: "http://ms-reportes:8007" }
           resources:
             requests: { cpu: 100m, memory: 128Mi }
-            limits: { cpu: 500m, memory: 512Mi }
+            limits: { cpu: "1", memory: 512Mi }
           readinessProbe:
             tcpSocket: { port: 8000 }
             initialDelaySeconds: 10

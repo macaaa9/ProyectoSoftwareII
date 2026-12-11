@@ -68,8 +68,11 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 20
           resources:
-            requests: { cpu: 100m, memory: 128Mi }
-            limits: { cpu: 500m, memory: 256Mi }
+            # Limite de CPU validado en las pruebas de rendimiento: con 500m el pod quedaba frenado (throttling)
+            # en 7-8 de cada 10 ventanas de 100 ms durante el estres del dashboard (P10).
+            # Ver pruebas-rendimiento/ms-auditoria-reportes/RESULTADOS_K8S.md
+            requests: { cpu: 250m, memory: 128Mi }
+            limits: { cpu: 1500m, memory: 256Mi }
 ---
 # Consumidor de eventos: misma imagen, otro comando
 apiVersion: apps/v1
