@@ -27,6 +27,7 @@ flowchart LR
 
         CA -- eventos --> MQ{{RabbitMQ<br/>exchange papiers.eventos}}
         IN -- eventos --> MQ
+        PU -- eventos --> MQ
         MQ --> AUW[ms-auditoria-worker]
         MQ --> REW[ms-reportes-worker]
         AUW --> AUDB[(BD auditoría)]
@@ -39,7 +40,7 @@ flowchart LR
 - **Un solo punto de entrada:** solo el gateway publica un puerto (`8000`). Los microservicios no son alcanzables desde fuera de Docker.
 - **Base de datos por servicio:** cada microservicio tiene su propio MySQL.
 - **Comunicación síncrona (REST):** ms-purchase consulta a ms-catalog para validar productos antes de crear una orden, y ms-catalog a ms-purchase para validar el proveedor de un producto.
-- **Comunicación asíncrona (RabbitMQ):** ms-catalog y ms-inventory publican eventos en el exchange `papiers.eventos`. ms-auditoria y ms-reportes los consumen con workers propios.
+- **Comunicación asíncrona (RabbitMQ):** ms-catalog, ms-inventory y ms-purchase publican eventos en el exchange `papiers.eventos`. ms-auditoria y ms-reportes los consumen con workers propios.
 
 ## Microservicios
 
@@ -61,6 +62,7 @@ flowchart LR
 | `ProductoActualizado` | ms-catalog (crear, editar, desactivar) | `catalogo.producto.actualizado` | ms-reportes |
 | `EstadoStockCambiado` | ms-inventory (registro, cambio de mínimo) | `inventario.estado_stock.cambiado` | ms-reportes |
 | `MovimientoRegistrado` | ms-inventory (cada movimiento confirmado) | `inventario.movimiento.registrado` | ms-reportes, ms-auditoria |
+| `OrdenCompraRegistrada` | ms-purchase (crear, enviar, cancelar una orden) | `compras.orden.registrada` | ms-auditoria |
 
 Los consumidores usan confirmación manual (ACK), son idempotentes (un evento repetido no se duplica) y envían los mensajes
 que no se pueden procesar a una cola de errores (DLQ).
@@ -407,7 +409,8 @@ locust -f locustfile.py --class-picker        # modo manual: http://localhost:80
 
 **Resultados finales en Kubernetes (a través del gateway): 15 de 15 pruebas cumplen su meta.**
 Análisis completo, con la comparación antes/después y el diagnóstico, en
-[`pruebas-rendimiento/ms-auditoria-reportes/RESULTADOS_K8S.md`](pruebas-rendimiento/ms-auditoria-reportes/RESULTADOS_K8S.md).
+[`COMPARACION_K8S.md`](pruebas-rendimiento/ms-auditoria-reportes/COMPARACION_K8S.md). La mejora está en la carga alta (P10);
+con carga normal el p95 subió en promedio un 10 %, siempre dentro de la meta.
 
 | Prueba de estrés P10 (50 usuarios sin pausa) | Antes | Final |
 |---|---|---|

@@ -46,7 +46,7 @@ class Config:
     RABBITMQ_ROUTING_KEYS = _lista(
         os.getenv(
             "RABBITMQ_ROUTING_KEYS",
-            "inventario.movimiento.registrado,compras.mercancia.recibida,compras.devolucion.registrada",
+            "inventario.movimiento.registrado,compras.mercancia.recibida,compras.devolucion.registrada,compras.orden.registrada",
         )
     )
     RABBITMQ_PREFETCH = int(os.getenv("RABBITMQ_PREFETCH", "10"))

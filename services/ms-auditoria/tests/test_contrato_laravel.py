@@ -1,6 +1,9 @@
-"""Contrato con el publicador Laravel de ms-inventory (app/Services/EventPublisher.php)."""
+"""Contrato con los publicadores Laravel de ms-inventory y ms-purchase (app/Services/EventPublisher.php)."""
 import json
 
+import pytest
+
+from app.eventos import EventoInvalido
 from app.models import RegistroAuditoria
 from app.servicio import procesar_mensaje
 
@@ -37,3 +40,30 @@ def test_devoluciones_y_recepciones_se_distinguen_en_la_auditoria(app):
     assert [f.tipo_operacion for f in filas] == \
         ["MOVIMIENTO_DEVOLUCION_CLIENTE", "MOVIMIENTO_DEVOLUCION_PROVEEDOR", "MOVIMIENTO_RECEPCION_MERCANCIA"]
     assert {(f.motivo, f.referencia, f.usuario_id) for f in filas} == {("Defectuoso", "OC-4", 3)}
+
+
+def _orden(accion, cambios=None):
+    return json.dumps({
+        "evento_id": f"laravel-oc-{accion}", "tipo": "OrdenCompraRegistrada", "servicio_origen": "ms-purchase",
+        "fecha": "2026-12-11T15:00:00Z",
+        "datos": {"orden_id": 12, "accion": accion, "motivo": f"Orden {accion} · Andina", "usuario_id": 7,
+                  "items": [{"producto_id": 1, "cantidad": 20}, {"producto_id": 2, "cantidad": 4}], **(cambios or {})},
+    })
+
+
+def test_ordenes_de_ms_purchase_un_registro_por_producto(app):
+    for accion in ("creada", "enviada", "cancelada"):
+        assert procesar_mensaje(_orden(accion), "compras.orden.registrada") == 2
+        assert procesar_mensaje(_orden(accion), "compras.orden.registrada") == 0  # reentrega
+    filas = RegistroAuditoria.query.filter_by(producto_id=1).order_by(RegistroAuditoria.id).all()
+    assert [(f.tipo_operacion, f.cantidad_anterior, f.cantidad_modificada) for f in filas] == \
+        [("ORDEN_CREADA", 0, 20), ("ORDEN_ENVIADA", 20, 0), ("ORDEN_CANCELADA", 20, 20)]
+    assert {(f.referencia, f.usuario_id, f.servicio_origen) for f in filas} == {("OC-12", 7, "ms-purchase")}
+    assert None not in [v for f in filas for v in f.to_dict().values()]
+
+
+@pytest.mark.parametrize("datos", [{"accion": "borrada"}, {"items": []}, {"items": ["x"]}, {"orden_id": None}])
+def test_orden_incompleta_va_a_la_cola_de_errores(app, datos):
+    with pytest.raises(EventoInvalido):
+        procesar_mensaje(_orden("creada", datos), "compras.orden.registrada")
+    assert RegistroAuditoria.query.count() == 0

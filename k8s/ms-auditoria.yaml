@@ -12,7 +12,7 @@ data:
   DB_NAME: db_auditoria
   RABBITMQ_EXCHANGE: papiers.eventos
   RABBITMQ_QUEUE: ms-auditoria.eventos
-  RABBITMQ_ROUTING_KEYS: inventario.movimiento.registrado,compras.mercancia.recibida,compras.devolucion.registrada
+  RABBITMQ_ROUTING_KEYS: inventario.movimiento.registrado,compras.mercancia.recibida,compras.devolucion.registrada,compras.orden.registrada
   CONSUL_URL: http://consul:8500
   APP_TZ: America/Bogota
   LOG_LEVEL: INFO
