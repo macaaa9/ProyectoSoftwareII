@@ -26,6 +26,9 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/Sesion" } } }
         "401": { $ref: "#/components/responses/NoAutenticado" }
         "403": { $ref: "#/components/responses/SinPermiso" }
+        "429":
+          description: Cinco contraseñas incorrectas seguidas con el mismo correo; hay que esperar un minuto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
         "422": { $ref: "#/components/responses/Invalido" }
   /auth/logout:
     post:

@@ -84,7 +84,7 @@ class BodegasYTrasladosTest extends TestCase
         $this->postJson('/api/inventory/9/transfers', ['from_warehouse_id' => 1, 'to_warehouse_id' => $this->norte, 'quantity' => 1])->assertNotFound();
 
         $this->assertSame([50, 0], $this->saldos());
-        $this->assertSame([0, []], [StockMovement::count(), $this->eventos]);
+        $this->assertSame([0, []], [StockMovement::where('type', 'transfer')->count(), $this->eventos]);
     }
 
     public function test_los_movimientos_afectan_solo_a_su_bodega(): void
@@ -157,6 +157,19 @@ class BodegasYTrasladosTest extends TestCase
 
         $this->assertSame('Bodega principal', DB::table('warehouses')->value('name'));
         $this->assertSame([42, 0], $this->saldos());
-        $this->assertSame(1, StockMovement::sole()->warehouse_id);
+        $this->assertSame(1, StockMovement::where('type', 'exit')->sole()->warehouse_id);
+    }
+
+    public function test_el_stock_inicial_queda_en_el_kardex(): void
+    {
+        $this->postJson('/api/inventory', ['product_id' => 2, 'quantity' => 30])->assertCreated()->assertJsonPath('data.quantity', 30);
+
+        $m = StockMovement::where('product_id', 2)->sole();
+        $this->assertSame(['entry', 0, 30, 'Stock inicial', 7, 1], [$m->type, $m->previous_stock, $m->new_stock, $m->description, $m->user_id, $m->warehouse_id]);
+        $this->assertSame(['entrada', 30, 0, 30], array_map(fn ($k) => $this->eventos[0][$k], ['tipo', 'cantidad', 'cantidad_anterior', 'cantidad_nueva']));
+
+        // Sin unidades no hay nada que mover
+        $this->postJson('/api/inventory', ['product_id' => 3, 'quantity' => 0])->assertCreated()->assertJsonPath('data.status', 'agotado');
+        $this->assertFalse(StockMovement::where('product_id', 3)->exists());
     }
 }

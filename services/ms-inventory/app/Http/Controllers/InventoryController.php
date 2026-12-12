@@ -151,11 +151,18 @@ class InventoryController extends Controller
         $validated['minimum_stock'] ??= self::MINIMO_POR_DEFECTO;
         $this->validarMaximo(isset($validated['maximum_stock']) ? (int) $validated['maximum_stock'] : null, (int) $validated['minimum_stock']);
 
-        $item = DB::transaction(function () use ($validated) {
-            $item = InventoryItem::create($validated)->fresh();
-            $this->stockEn($item, Warehouse::principal());
+        $item = DB::transaction(function () use ($request, $validated) {
+            // El stock inicial entra como un movimiento más, para que quede en el kardex (RF10)
+            $item = InventoryItem::create(['quantity' => 0] + $validated)->fresh();
 
-            return $item;
+            if ($validated['quantity'] > 0) {
+                $this->registrarMovimiento($item, 'entry', (int) $validated['quantity'], [
+                    'description' => 'Stock inicial',
+                    'user_id' => $this->usuario($request),
+                ], $this->bodega(null));
+            }
+
+            return $item->fresh();
         });
 
         $this->publicarEstado($item);

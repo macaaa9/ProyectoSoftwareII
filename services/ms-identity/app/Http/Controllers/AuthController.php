@@ -9,9 +9,15 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 
 class AuthController extends Controller
 {
+    // Contraseñas incorrectas seguidas para un mismo correo, y segundos de espera (RNF07)
+    private const INTENTOS = 5;
+
+    private const ESPERA = 60;
+
     public function __construct(private JwtService $jwt, private PasswordResetService $resets)
     {
     }
@@ -23,11 +29,27 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        // Por correo y no por IP: detrás del gateway y del frontend todos llegan con la misma.
+        // También con correos que no existen, para no revelar cuáles están registrados
+        $clave = 'login:'.sha1(mb_strtolower($data['email']));
+
+        if (RateLimiter::tooManyAttempts($clave, self::INTENTOS)) {
+            $segundos = RateLimiter::availableIn($clave);
+
+            return response()->json([
+                'message' => "Demasiados intentos. Espera $segundos segundos y vuelve a intentarlo.",
+            ], 429, ['Retry-After' => $segundos]);
+        }
+
         $user = User::with('role')->where('email', $data['email'])->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
+            RateLimiter::hit($clave, self::ESPERA);
+
             return response()->json(['message' => 'Credenciales Invalidas'], 401);
         }
+
+        RateLimiter::clear($clave);
 
         if (! $user->active) {
             return response()->json(['message' => 'Usuario Inactivo'], 403);

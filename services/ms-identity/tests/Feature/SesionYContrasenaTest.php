@@ -218,4 +218,23 @@ class SesionYContrasenaTest extends TestCase
         $this->pedir()->assertOk();
         $this->recuperar(end($this->correos)['code'])->assertOk();
     }
+
+    public function test_el_login_se_bloquea_un_minuto_tras_cinco_fallos(): void
+    {
+        for ($i = 0; $i < 4; $i++) {
+            $this->entrar('incorrecta')->assertUnauthorized();
+        }
+        $this->entrar()->assertOk(); // acertar reinicia la cuenta
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->entrar('incorrecta')->assertUnauthorized();
+        }
+        $this->entrar()->assertStatus(429)->assertHeader('Retry-After');
+        // Cambiar mayúsculas no lo evita, y los demás usuarios siguen entrando
+        $this->postJson('/api/auth/login', ['email' => 'ANA@papiers.test', 'password' => 'x'])->assertStatus(429);
+        $this->postJson('/api/auth/login', ['email' => 'otra@papiers.test', 'password' => 'x'])->assertUnauthorized();
+
+        $this->travel(61)->seconds();
+        $this->entrar()->assertOk();
+    }
 }
