@@ -44,7 +44,8 @@ verificar "Seller: GET /users (solo Administrator)"   403 "$(codigo -H "$A" -H "
 # si el permiso fallara, el microservicio responderia 404 o 422 y no se guardaria nada.
 NADIE=999999999
 escribir() { codigo -X "$2" -H "$J" -H "$A" -H "Authorization: Bearer $1" -d '{}' "$G/$3"; }
-for r in "POST products" "PUT products/$NADIE" "DELETE products/$NADIE" "POST categories" "PUT categories/$NADIE" \
+for r in "PUT users/$NADIE" "DELETE users/$NADIE" "POST roles" "PUT roles/$NADIE" "DELETE roles/$NADIE" \
+         "POST products" "PUT products/$NADIE" "DELETE products/$NADIE" "POST categories" "PUT categories/$NADIE" "DELETE categories/$NADIE" \
          "POST suppliers" "DELETE suppliers/$NADIE" "POST purchase-orders" "PATCH purchase-orders/$NADIE/status" \
          "POST purchase-orders/$NADIE/receipts" "POST purchase-orders/$NADIE/returns" "POST inventory/operations" \
          "POST inventory" "PUT inventory/$NADIE" "POST notifications"; do
@@ -52,7 +53,18 @@ for r in "POST products" "PUT products/$NADIE" "DELETE products/$NADIE" "POST ca
   verificar "Seller: $m /$ruta"                       403 "$(escribir "$SELLER" "$m" "$ruta")"
 done
 verificar "Seller: movimiento de stock (permitido; cuerpo vacio)"  422 "$(escribir "$SELLER" POST "inventory/$NADIE/movements")"
+verificar "Administrador: GET /roles/1"                 200 "$(codigo -H "Authorization: Bearer $ADMIN" -H "$A" "$G/roles/1")"
+verificar "Administrador: POST /roles (permitido; cuerpo vacio)"    422 "$(escribir "$ADMIN" POST roles)"
 verificar "Administrador: POST /products (permitido; cuerpo vacio)" 422 "$(escribir "$ADMIN" POST products)"
+
+# Contrasenas y cierre de sesion (RF08). Cuerpos vacios: no se cambia ni se envia nada
+verificar "Seller: PUT /auth/password (cuerpo vacio)"   422 "$(escribir "$SELLER" PUT auth/password)"
+verificar "Sin token: POST /auth/forgot-password (cuerpo vacio)" 422 "$(codigo -X POST -H "$J" -H "$A" -d '{}' "$G/auth/forgot-password")"
+verificar "Sin token: POST /auth/reset-password (cuerpo vacio)"  422 "$(codigo -X POST -H "$J" -H "$A" -d '{}' "$G/auth/reset-password")"
+verificar "El envio de correos no es publico"           404 "$(escribir "$ADMIN" POST emails/password-reset)"
+verificar "Seller: POST /auth/logout"                   200 "$(escribir "$SELLER" POST auth/logout)"
+verificar "Seller: el mismo token despues de salir"     401 "$(codigo -H "$A" -H "Authorization: Bearer $SELLER" "$G/products")"
+verificar "Administrador: su sesion sigue abierta"      200 "$(codigo -H "$A" -H "Authorization: Bearer $ADMIN" "$G/products")"
 
 echo; echo "Resultado: $PASAN pasan, $FALLAN fallan"
 [[ $FALLAN -eq 0 ]]

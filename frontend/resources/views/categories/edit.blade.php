@@ -8,7 +8,7 @@
 @php
     $opciones = [];
     foreach ($categorias as $c) {
-        if ((int) $c['id'] !== (int) $categoria['id']) { $opciones[$c['id']] = $c['name']; }
+        if (! in_array((int) $c['id'], $excluidas, true)) { $opciones[$c['id']] = $c['name']; }
     }
 @endphp
 
@@ -23,7 +23,7 @@
             @method('PUT')
             <x-errores-generales />
             <x-campo nombre="name" etiqueta="Nombre" :valor="$categoria['name'] ?? ''" :requerido="true" maxlength="255" />
-            <x-seleccion nombre="parent_id" etiqueta="Categoría padre" :opciones="$opciones" :valor="$categoria['parent_id'] ?? ''" vacio="Ninguna (categoría principal)" />
+            <x-seleccion nombre="parent_id" etiqueta="Categoría padre" :opciones="$opciones" :valor="$categoria['parent_id'] ?? ''" vacio="Ninguna (categoría principal)" ayuda="No aparecen sus propias subcategorías." />
             <div class="form-actions">
                 <a class="btn btn--ghost" href="{{ route('categories.index') }}">Cancelar</a>
                 <button type="submit" class="btn btn--primary"><x-icon name="save" :size="18" /> Guardar cambios</button>

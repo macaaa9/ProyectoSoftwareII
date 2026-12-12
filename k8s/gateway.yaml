@@ -1,5 +1,6 @@
 # API Gateway propio · Laravel · unico punto de entrada al sistema
-# Es el unico Service expuesto fuera del cluster (NodePort 30000). Todos los microservicios son ClusterIP.
+# Unica entrada a los microservicios (NodePort 30000), que son ClusterIP. Fuera del cluster solo se publican el
+# gateway y la pagina web (frontend.yaml), que tambien pasa por aqui.
 # Toda la carga pasa por aqui, por eso escala con HPA (ver hpa.yaml).
 apiVersion: apps/v1
 kind: Deployment

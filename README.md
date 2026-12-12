@@ -27,6 +27,7 @@ flowchart LR
 
         CA -- eventos --> MQ{{RabbitMQ<br/>exchange papiers.eventos}}
         IN -- eventos --> MQ
+        PU -- eventos --> MQ
         MQ --> AUW[ms-auditoria-worker]
         MQ --> REW[ms-reportes-worker]
         AUW --> AUDB[(BD auditoría)]
@@ -38,8 +39,8 @@ flowchart LR
 
 - **Un solo punto de entrada:** solo el gateway publica un puerto (`8000`). Los microservicios no son alcanzables desde fuera de Docker.
 - **Base de datos por servicio:** cada microservicio tiene su propio MySQL.
-- **Comunicación síncrona (REST):** ms-purchase consulta a ms-catalog para validar productos antes de crear una orden.
-- **Comunicación asíncrona (RabbitMQ):** ms-catalog y ms-inventory publican eventos en el exchange `papiers.eventos`. ms-auditoria y ms-reportes los consumen con workers propios.
+- **Comunicación síncrona (REST):** ms-purchase consulta a ms-catalog para validar productos antes de crear una orden, y ms-catalog a ms-purchase para validar el proveedor de un producto.
+- **Comunicación asíncrona (RabbitMQ):** ms-catalog, ms-inventory y ms-purchase publican eventos en el exchange `papiers.eventos`. ms-auditoria y ms-reportes los consumen con workers propios.
 
 ## Microservicios
 
@@ -48,7 +49,7 @@ flowchart LR
 | **API Gateway** | Laravel (PHP 8.4) | Punto único de entrada; enruta hacia cada servicio | `/api/*` |
 | **ms-identity** | Laravel | Usuarios, roles y login con JWT | `/auth/login`, `/users`, `/roles` |
 | **ms-catalog** | Laravel | Categorías y productos | `/categories`, `/products` |
-| **ms-inventory** | Laravel | Stock, mínimo y máximo, reposición sugerida y movimientos (entradas, salidas, ajustes) | `/inventory`, `/movements` |
+| **ms-inventory** | Laravel | Stock, mínimo y máximo, reposición sugerida, bodegas y movimientos (entradas, salidas, ajustes, traslados) | `/inventory`, `/movements`, `/warehouses` |
 | **ms-purchase** | Laravel | Proveedores y órdenes de compra | `/suppliers`, `/purchase-orders` |
 | **ms-notifications** | Laravel | Registro y estado de notificaciones | `/notifications` |
 | **ms-auditoria** | Flask (Python 3.12) | Bitácora inmutable de operaciones (sin PUT ni DELETE) | `/auditoria` |
@@ -61,6 +62,7 @@ flowchart LR
 | `ProductoActualizado` | ms-catalog (crear, editar, desactivar) | `catalogo.producto.actualizado` | ms-reportes |
 | `EstadoStockCambiado` | ms-inventory (registro, cambio de mínimo) | `inventario.estado_stock.cambiado` | ms-reportes |
 | `MovimientoRegistrado` | ms-inventory (cada movimiento confirmado) | `inventario.movimiento.registrado` | ms-reportes, ms-auditoria |
+| `OrdenCompraRegistrada` | ms-purchase (crear, enviar, cancelar una orden) | `compras.orden.registrada` | ms-auditoria |
 
 Los consumidores usan confirmación manual (ACK), son idempotentes (un evento repetido no se duplica) y envían los mensajes
 que no se pueden procesar a una cola de errores (DLQ).
@@ -124,8 +126,10 @@ Los manifiestos están en [`k8s/`](k8s/) y todo se despliega en el namespace `pa
 | `00-namespace.yaml` | Namespace | Aísla todo el sistema en `papiers` |
 | `01-config-comun.yaml` | ConfigMap `laravel-comun`, Secret `laravel-secretos` | Variables comunes de los servicios Laravel: `APP_KEY`, `JWT_SECRET`, RabbitMQ y logs a `stderr` |
 | `infra-dev.yaml` | StatefulSet + Service `mysql`, Deployments + Services `rabbitmq` y `consul` | MySQL con un volumen persistente (PVC) y un esquema y usuario propios por servicio. También el broker de eventos y el descubrimiento de servicios |
-| `gateway.yaml` | Deployment + Service **NodePort 30000** | API Gateway: el **único** servicio expuesto fuera del clúster |
+| `gateway.yaml` | Deployment + Service **NodePort 30000** | API Gateway: la **única** entrada a los microservicios |
+| `frontend.yaml` | Deployment + Service **NodePort 30006** | Página web. Pide todos los datos al gateway |
 | `identity.yaml`, `catalog.yaml`, `inventory.yaml`, `notifications.yaml` | Secret + Deployment + Service ClusterIP | Microservicios Laravel |
+| `mailpit.yaml` | Deployment + Service ClusterIP + NetworkPolicy | Buzón de correo de pruebas |
 | `purchase.yaml` | ConfigMap, Secret, PVC, StatefulSet `mysql-purchase`, Deployment + Service | ms-purchase con su propia instancia de MySQL |
 | `ms-auditoria.yaml`, `ms-reportes.yaml` | ConfigMap, Secret, Deployment API (2 réplicas), Deployment worker, Service, NetworkPolicy | Servicios Flask, su consumidor de RabbitMQ y la regla de red: solo el gateway y Consul pueden llamarlos |
 | `hpa.yaml` | 3 HorizontalPodAutoscaler | Escalado automático por CPU de `gateway` (1–4), `inventory` (1–3) y `ms-reportes` (2–5) |
@@ -164,6 +168,7 @@ El script detecta si el clúster es minikube o kind y les carga las imágenes. E
 
 ```bash
 # 1. Construir una imagen por microservicio
+docker build -t papiers/frontend:1.0      frontend
 docker build -t papiers/gateway:1.0       gateway
 docker build -t papiers/identity:1.0      services/ms-identity
 docker build -t papiers/catalog:1.0       services/ms-catalog
@@ -200,13 +205,13 @@ el usuario de la aplicación solo puede insertar y consultar, y unos triggers re
 
 ### Acceso
 
-Solo el gateway es accesible desde fuera del clúster:
+Desde fuera del clúster solo se llega a la página web y al gateway. Los microservicios no se publican:
 
-| Clúster | URL del API |
-|---|---|
-| Docker Desktop | `http://localhost:30000/api` |
-| minikube | `minikube service gateway -n papiers --url` y se agrega `/api` |
-| Cualquiera | `kubectl -n papiers port-forward svc/gateway 8000:8000` → `http://localhost:8000/api` |
+| Clúster | Página web | URL del API |
+|---|---|---|
+| Docker Desktop | `http://localhost:30006` | `http://localhost:30000/api` |
+| minikube | `minikube service frontend -n papiers --url` | `minikube service gateway -n papiers --url` y se agrega `/api` |
+| Cualquiera | `kubectl -n papiers port-forward svc/frontend 8006:8000` → `http://localhost:8006` | `kubectl -n papiers port-forward svc/gateway 8000:8000` → `http://localhost:8000/api` |
 
 ```bash
 curl http://localhost:30000/api/reportes/health
@@ -259,16 +264,21 @@ Aplicación Laravel + Bootstrap (`frontend/`) que consume **solo el API Gateway*
 
 | Pantalla | Datos | Requerimiento |
 |---|---|---|
-| Login | `POST /auth/login` (ms-identity) | RF08 |
+| Login, recuperación y cambio de contraseña | `/auth/*` (ms-identity) | RF08 |
 | Dashboard | Valor del inventario, unidades, % de quiebre, semáforo de stock, mayor rotación (`/reportes/dashboard`) y catálogo | RF14, RF09 |
-| Productos | Listado con búsqueda por nombre o código (`/products?q=`), semáforo de stock y cantidad a reponer, con filtro por estado (`/inventory?status=`) | RF01, RF12, RF15, RF18 |
+| Productos | Listado con búsqueda por nombre o código (`/products?q=`), semáforo de stock y cantidad a reponer, con filtro por categoría, proveedor y estado (`/inventory?status=`) | RF01, RF12, RF15, RF18 |
 | Reposición | Agotados o con stock bajo y cantidad sugerida: stock máximo − stock actual (`/inventory/replenishment`) | RF16, RF17, RF20 |
-| Existencias | Stock por producto y bodega, filtro por estado (`/reportes/existencias`) | RF04, RF05 |
+| Existencias | Stock por producto y bodega, filtro por estado y bodega (`/reportes/existencias`) | RF04, RF05 |
+| Bodegas | Crear, editar, desactivar y ver su stock (`/warehouses`). Los traslados se hacen en la ficha del producto (`/inventory/{id}/transfers`) | RF04, RF05 |
 | Órdenes de compra | Crear (también con lo sugerido en Reposición), enviar, recibir mercancía completa o por partes y devolver al proveedor (`/purchase-orders`) | RF06, RF13 |
-| Proveedores | Listado y alta (`/suppliers`) | RF03 |
+| Proveedores | Buscar, crear, editar, dar de baja y asociar productos (`/suppliers`, `/products?supplier_id=`) | RF03 |
 | Kardex | Quién, cuándo y qué movimiento se hizo (`/auditoria`) | RF10 |
 
 Si el token expira, el frontend cierra la sesión y vuelve al login.
+
+En Kubernetes se despliega con el resto del sistema (`k8s/frontend.yaml`, ver [Acceso](#acceso)). Las sesiones se guardan en el pod: si se reemplaza, hay que volver a entrar.
+
+Para desarrollar, sin reconstruir la imagen en cada cambio:
 
 ```bash
 bash scripts/frontend-demo.sh          # con el gateway de minikube → http://127.0.0.1:8006
@@ -284,10 +294,12 @@ Con el rol **Administrator** el frontend permite gestionar, sin usar `curl`:
 
 - **Productos**: crear (con stock inicial opcional), editar, desactivar/reactivar y ver la ficha con su saldo y últimos movimientos.
 - **Inventario por producto**: registrar entradas, salidas, ajustes y devoluciones de clientes (queda el usuario en el Kardex) y definir el stock mínimo y el máximo.
-- **Categorías**: crear, editar y asignar categoría padre.
-- **Usuarios**: crear administradores/vendedores, cambiar nombre, correo, rol o contraseña, y eliminar (no a uno mismo).
+- **Bodegas**: crear, editar y desactivar las que están vacías. La principal no se puede desactivar: por ella entran las compras y salen las devoluciones a proveedor.
+- **Categorías**: crear, editar, asignar categoría padre (sin formar ciclos) y eliminar las que no tienen productos ni subcategorías.
+- **Usuarios**: crear, cambiar nombre, correo, rol o contraseña, inactivar o reactivar, y eliminar (no a uno mismo). Un usuario inactivo no puede iniciar sesión. Siempre debe quedar al menos un administrador activo.
+- **Roles**: crear, editar y eliminar. `Administrator` y `Seller` no se renombran ni se eliminan, porque el gateway decide los permisos por el nombre; un rol nuevo tiene los mismos permisos que `Seller`.
 
-El rol **Seller** puede consultar el catálogo y registrar movimientos de stock; no ve las acciones de administración y el gateway se las rechaza con 403.
+El rol **Seller** puede consultar el catálogo y registrar movimientos de stock y traslados entre bodegas; no ve las acciones de administración y el gateway se las rechaza con 403.
 Para cargar un catálogo realista de demostración: `python3 scripts/sembrar-catalogo-demo.py --gateway "$(minikube service gateway -n papiers --url)"`.
 
 ## Autenticación y autorización
@@ -297,7 +309,7 @@ El API Gateway valida el JWT de **todas** las peticiones antes de reenviarlas (`
 | Ruta | Requiere |
 |---|---|
 | `POST /api/auth/login` | nada (emite el token) |
-| `/api/reportes/health`, `/api/auditoria/health`, `/docs`, `/openapi.yaml` | nada (salud y documentación) |
+| `/api/docs`, `/api/<servicio>/docs`, `/api/<servicio>/openapi.yaml`, `/api/reportes/health`, `/api/auditoria/health` | nada (documentación y salud) |
 | `/api/users`, `/api/roles` | token con rol **Administrator** (otro rol → 403) |
 | Crear, editar o borrar productos, categorías, proveedores, órdenes de compra, altas y parámetros de inventario, y notificaciones | token con rol **Administrator** (otro rol → 403) |
 | Consultas (`GET`), `POST /api/inventory/{id}/movements`, `POST /api/inventory/check-availability` y `PATCH /api/notifications/{id}/read` | token válido de cualquier rol |
@@ -307,6 +319,16 @@ Se comprueba con `bash scripts/probar-jwt.sh` y con `php artisan test` en `gatew
 Sin token, o con un token inválido o expirado, el gateway responde **401** y la petición no llega al microservicio.
 El token lo firma ms-identity (HS256) y el gateway lo verifica con el mismo `JWT_SECRET` (Secret `laravel-secretos` en Kubernetes).
 Con un token válido, el gateway reenvía al microservicio `X-User-Id` y `X-User-Role`.
+
+## Documentación de la API
+
+Cada microservicio publica su documento OpenAPI y su página Swagger. El índice está en `/api/docs` del gateway y enlaza las siete:
+`identity`, `catalog`, `inventory`, `purchase`, `notifications`, `auditoria` y `reportes` (por ejemplo, `/api/catalog/docs`).
+
+Para probar una operación: ejecutar `POST /auth/login` en `/api/identity/docs`, copiar el `access_token` y pegarlo en **Authorize**.
+Swagger se carga de Internet (unpkg.com); sin conexión se puede leer `/api/<servicio>/openapi.yaml`.
+
+En los servicios Laravel, `php artisan test` falla si se agrega una ruta y no se documenta en `resources/docs/openapi.yaml`.
 
 ## Ejemplo de flujo completo
 
@@ -328,6 +350,26 @@ curl -s "${H[@]}" -X POST $G/inventory/1/movements -d '{"type":"exit","quantity"
 curl -s "${H[@]}" "$G/reportes/existencias?producto=1"   # cantidad 5, estado stock_bajo
 curl -s "${H[@]}" "$G/auditoria?producto=1"              # MOVIMIENTO_SALIDA, 50 → 5
 ```
+
+### Sesión y contraseñas
+
+| Operación | Ruta | Requiere |
+|---|---|---|
+| Cerrar sesión: anula ese token | `POST /api/auth/logout` | token |
+| Cambiar la contraseña propia: cierra las demás sesiones y devuelve un token nuevo | `PUT /api/auth/password` | token y la contraseña actual |
+| Pedir un código por correo | `POST /api/auth/forgot-password` | nada; responde igual exista o no el correo |
+| Elegir otra contraseña con el código | `POST /api/auth/reset-password` | el código: un solo uso, 30 minutos, 5 intentos |
+
+El gateway pregunta a ms-identity si la sesión sigue vigente: siempre antes de una escritura y, en las consultas, como máximo cada 5 segundos (`SESSION_CHECK_TTL`). Inactivar o eliminar a un usuario, o cambiar su rol o su contraseña, cierra sus sesiones. Si ms-identity no responde, las consultas siguen funcionando y las escrituras reciben 503.
+
+El código lo genera ms-identity y lo envía ms-notifications. Los correos llegan a **Mailpit**, un buzón de pruebas: ninguno sale del equipo.
+
+```bash
+kubectl -n papiers port-forward svc/mailpit 8025:8025   # Kubernetes → http://127.0.0.1:8025
+# Con docker compose el buzón ya está en http://127.0.0.1:8025
+```
+
+Para usar un servidor real se cambian las variables `MAIL_*` de ms-notifications (`k8s/notifications.yaml`); la clave debe ir en un Secret creado a mano, no en Git.
 
 ### Recepciones y devoluciones
 
@@ -369,7 +411,8 @@ locust -f locustfile.py --class-picker        # modo manual: http://localhost:80
 
 **Resultados finales en Kubernetes (a través del gateway): 15 de 15 pruebas cumplen su meta.**
 Análisis completo, con la comparación antes/después y el diagnóstico, en
-[`pruebas-rendimiento/ms-auditoria-reportes/RESULTADOS_K8S.md`](pruebas-rendimiento/ms-auditoria-reportes/RESULTADOS_K8S.md).
+[`COMPARACION_K8S.md`](pruebas-rendimiento/ms-auditoria-reportes/COMPARACION_K8S.md). La mejora está en la carga alta (P10);
+con carga normal el p95 subió en promedio un 10 %, siempre dentro de la meta.
 
 | Prueba de estrés P10 (50 usuarios sin pausa) | Antes | Final |
 |---|---|---|
@@ -395,6 +438,7 @@ Se importan en Thunder Client desde **Collections → Import → Postman**.
 
 ```
 ├── docker-compose.yml          # Entorno de desarrollo local
+├── frontend/                   # Página web (Laravel + Bootstrap)
 ├── gateway/                    # API Gateway (Laravel)
 ├── services/
 │   ├── ms-identity/            # Laravel

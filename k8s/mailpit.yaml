@@ -1,0 +1,68 @@
+# Mailpit · servidor de correo de pruebas. Recibe por SMTP lo que envia ms-notifications y lo muestra en una pagina
+# web; ningun correo sale del cluster. Se abre con:
+#   kubectl -n papiers port-forward svc/mailpit 8025:8025   ->  http://127.0.0.1:8025
+# Para usar un servidor real se cambian las variables MAIL_* en notifications.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailpit
+  namespace: papiers
+  labels: { app: mailpit }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: mailpit }
+  template:
+    metadata:
+      labels: { app: mailpit }
+    spec:
+      containers:
+        - name: mailpit
+          image: axllent/mailpit:v1.35.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: MP_MAX_MESSAGES, value: "200" }
+            - { name: MP_DISABLE_VERSION_CHECK, value: "true" }
+          ports:
+            - { name: smtp, containerPort: 1025 }
+            - { name: web, containerPort: 8025 }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { cpu: 200m, memory: 128Mi }
+          readinessProbe:
+            httpGet: { path: /readyz, port: 8025 }
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /livez, port: 8025 }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mailpit
+  namespace: papiers
+spec:
+  type: ClusterIP
+  selector: { app: mailpit }
+  ports:
+    - { name: smtp, port: 1025, targetPort: 1025, protocol: TCP }
+    - { name: web, port: 8025, targetPort: 8025, protocol: TCP }
+---
+# El buzon contiene codigos de recuperacion: solo ms-notifications puede conectarse, y solo para enviar.
+# La pagina web se abre con port-forward, que requiere acceso al cluster.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mailpit-solo-notifications
+  namespace: papiers
+spec:
+  podSelector:
+    matchLabels: { app: mailpit }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app: notifications } }
+      ports:
+        - port: 1025

@@ -22,6 +22,7 @@ class JwtService
             'exp' => $now + $ttl,
             'name' => $user->name,
             'role' => $user->role->name,
+            'ver' => $user->token_version,
         ];
 
         return [

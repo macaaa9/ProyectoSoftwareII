@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\ApiService;
+use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Throwable;
 
@@ -105,7 +106,8 @@ class UserController extends Controller
             'role_id' => (int) $request->input('role_id'),
         ];
 
-        if ($request->filled('password')) {
+        // La propia se cambia en "Cambiar contraseña", que pide la actual
+        if ($request->filled('password') && $id !== (int) session('user.id')) {
             $datos['password'] = (string) $request->input('password');
         }
 
@@ -116,7 +118,7 @@ class UserController extends Controller
         }
 
         if (! $r->successful()) {
-            return $this->fallo($r, 'No fue posible actualizar el usuario.');
+            return $this->falloUsuario($r, 'No fue posible actualizar el usuario.');
         }
 
         // Si edito su propio nombre, se refleja de inmediato en el menu.
@@ -125,6 +127,28 @@ class UserController extends Controller
         }
 
         return redirect()->route('users.index')->with('exito', 'Usuario actualizado correctamente.');
+    }
+
+    /** Activa o inactiva la cuenta. Un usuario inactivo no puede iniciar sesion, pero conserva su historial. */
+    public function updateStatus(int $id, Request $request, ApiService $api)
+    {
+        $activo = $request->boolean('active');
+
+        if (! $activo && $id === (int) session('user.id')) {
+            return redirect()->route('users.index')->with('error', 'No puedes inactivar tu propio usuario.');
+        }
+
+        try {
+            $r = $api->put("users/{$id}", ['active' => $activo], session('api_token'));
+        } catch (Throwable $e) {
+            return $this->sinConexion();
+        }
+
+        if (! $r->successful()) {
+            return $this->falloUsuario($r, 'No fue posible cambiar el estado del usuario.');
+        }
+
+        return redirect()->route('users.index')->with('exito', $activo ? 'Usuario activado. Ya puede iniciar sesión.' : 'Usuario inactivado. Ya no puede iniciar sesión.');
     }
 
     public function destroy(int $id, ApiService $api)
@@ -140,10 +164,18 @@ class UserController extends Controller
         }
 
         if (! $r->successful()) {
-            return $this->fallo($r, 'No fue posible eliminar el usuario.');
+            return $this->falloUsuario($r, 'No fue posible eliminar el usuario.');
         }
 
         return redirect()->route('users.index')->with('exito', 'Usuario eliminado.');
+    }
+
+    /** "user" es un rechazo sobre la cuenta completa (p. ej. es el ultimo administrador), no sobre un campo. */
+    private function falloUsuario(Response $r, string $porDefecto)
+    {
+        return $r->json('errors.user')
+            ? back()->withInput()->with('error', $r->json('errors.user.0'))
+            : $this->fallo($r, $porDefecto);
     }
 
     private function roles(ApiService $api): array

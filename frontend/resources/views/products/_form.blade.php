@@ -1,4 +1,4 @@
-{{-- Formulario de producto (crear / editar). Variables: $producto (null al crear), $categorias --}}
+{{-- Formulario de producto (crear / editar). Variables: $producto (null al crear), $categorias, $proveedores --}}
 @php
     $esEdicion = ! empty($producto);
     $opcionesCategoria = [];
@@ -26,6 +26,8 @@
         <x-campo nombre="name" etiqueta="Nombre" :valor="$producto['name'] ?? ''" :requerido="true" maxlength="255" placeholder="Ej. Cuaderno cuadriculado 100 hojas" />
 
         <x-seleccion nombre="category_id" etiqueta="Categoría" :opciones="$opcionesCategoria" :valor="$producto['category_id'] ?? ''" vacio="Selecciona una categoría" :requerido="true" />
+
+        <x-seleccion nombre="supplier_id" etiqueta="Proveedor" :opciones="$proveedores" :valor="$producto['supplier_id'] ?? ''" vacio="Sin proveedor" ayuda="Opcional: a quién se le compra." />
 
         <div>
             <x-campo nombre="unit" etiqueta="Unidad de medida" :valor="$producto['unit'] ?? ''" :requerido="true" maxlength="30" list="unidades" placeholder="Ej. Unidad" />

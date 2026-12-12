@@ -10,19 +10,21 @@ class ProductController extends Controller
 {
     /**
      * Listado de productos de ms-catalog con busqueda por nombre o codigo (RF12),
-     * filtro por categoria y por estado (activos / inactivos).
+     * filtro por categoria, proveedor y estado (activos / inactivos).
      */
     public function index(Request $request, ApiService $api)
     {
         $q = trim((string) $request->query('q', ''));
         $categoria = (int) $request->query('categoria', 0);
+        $proveedor = (int) $request->query('proveedor', 0);
         $estado = $request->query('estado') === 'inactivos' ? 'inactivos' : 'activos';
 
         $semaforo = $request->query('semaforo');
         $semaforo = in_array($semaforo, ['disponible', 'stock_bajo', 'agotado'], true) ? $semaforo : null;
 
         $base = ['q' => $q, 'categoria' => $categoria, 'estado' => $estado, 'semaforo' => $semaforo,
-            'categorias' => $this->listaCategorias($api), 'inventario' => null];
+            'proveedor' => $proveedor, 'categorias' => $this->listaCategorias($api),
+            'proveedores' => $this->listaProveedores($api, $proveedor ?: null), 'inventario' => null];
 
         // El estado del stock lo conoce ms-inventory: se piden primero los productos que lo cumplen
         $ids = null;
@@ -37,6 +39,7 @@ class ProductController extends Controller
         $consulta = http_build_query(array_filter([
             'q' => $q,
             'category_id' => $categoria ?: null,
+            'supplier_id' => $proveedor ?: null,
             'per_page' => 50,
             'page' => max(1, (int) $request->query('page', 1)),
         ]) + ['active' => $estado === 'activos' ? 1 : 0] + ($ids !== null ? ['ids' => $ids] : []));
@@ -67,7 +70,7 @@ class ProductController extends Controller
 
     public function create(ApiService $api)
     {
-        return view('products.create', ['categorias' => $this->listaCategorias($api)]);
+        return view('products.create', ['categorias' => $this->listaCategorias($api), 'proveedores' => $this->listaProveedores($api)]);
     }
 
     /**
@@ -141,8 +144,13 @@ class ProductController extends Controller
 
         $inventario = null;
         $movimientos = [];
+        $proveedor = null;
 
         try {
+            if ($producto->json('supplier_id')) {
+                $proveedor = $api->get('suppliers/' . $producto->json('supplier_id'), $token)->json('name');
+            }
+
             $inv = $api->get("inventory/{$id}", $token);
             $inventario = $inv->successful() ? $inv->json('data') : null;
 
@@ -156,8 +164,11 @@ class ProductController extends Controller
 
         return view('products.show', [
             'producto' => $producto->json(),
+            'proveedor' => $proveedor,
             'inventario' => $inventario,
             'movimientos' => $movimientos,
+            'bodegas' => $inventario ? $this->listaBodegas($api) : [],
+            'bodegasActivas' => $inventario ? $this->listaBodegas($api, true) : [],
         ]);
     }
 
@@ -177,7 +188,11 @@ class ProductController extends Controller
             return redirect()->route('products.index')->with('error', 'El producto no existe o no se pudo consultar.');
         }
 
-        return view('products.edit', ['producto' => $r->json(), 'categorias' => $this->listaCategorias($api)]);
+        return view('products.edit', [
+            'producto' => $r->json(),
+            'categorias' => $this->listaCategorias($api),
+            'proveedores' => $this->listaProveedores($api, $r->json('supplier_id')),
+        ]);
     }
 
     public function update(int $id, Request $request, ApiService $api)
@@ -295,9 +310,10 @@ class ProductController extends Controller
     {
         $request->validate([
             'type' => ['required', 'in:entry,exit,adjustment,customer_return'],
-            'quantity' => ['required', 'integer', 'min:1'],
+            'quantity' => ['required', 'integer', $request->input('type') === 'adjustment' ? 'min:0' : 'min:1'],
             'description' => ['nullable', 'required_if:type,customer_return', 'string', 'max:255'],
             'reference' => ['nullable', 'string', 'max:100'],
+            'warehouse_id' => ['nullable', 'integer'],
         ], ['description.required_if' => 'Indica el motivo de la devolución.'] + $this->mensajes());
 
         $datos = array_filter([
@@ -305,6 +321,7 @@ class ProductController extends Controller
             'quantity' => (int) $request->input('quantity'),
             'description' => trim((string) $request->input('description')),
             'reference' => trim((string) $request->input('reference')),
+            'warehouse_id' => (int) $request->input('warehouse_id') ?: null,
         ], fn ($v) => $v !== null && $v !== '');
 
         try {
@@ -314,7 +331,7 @@ class ProductController extends Controller
         }
 
         if ($r->status() === 422 && $r->json('available') !== null) {
-            return back()->withInput()->withErrors(['quantity' => 'Stock insuficiente: hay ' . $r->json('available') . ' unidades disponibles.']);
+            return back()->withInput()->withErrors(['quantity' => $r->json('message')]);
         }
 
         if (! $r->successful()) {
@@ -322,6 +339,42 @@ class ProductController extends Controller
         }
 
         return redirect()->route('products.show', $id)->with('exito', 'Movimiento registrado. El stock quedó en ' . ($r->json('inventory.quantity') ?? '—') . ' unidades.');
+    }
+
+    /** Pasa unidades de una bodega a otra (RF04, RF05). Los campos se llaman distinto a los de moveStock: comparten pagina. */
+    public function transferStock(int $id, Request $request, ApiService $api)
+    {
+        $request->validate([
+            'origen' => ['required', 'integer'],
+            'destino' => ['required', 'integer', 'different:origen'],
+            'unidades' => ['required', 'integer', 'min:1'],
+            'motivo_traslado' => ['nullable', 'string', 'max:255'],
+        ], ['destino.different' => 'Elige una bodega distinta a la de origen.'] + $this->mensajes());
+
+        try {
+            $r = $api->post("inventory/{$id}/transfers", [
+                'from_warehouse_id' => (int) $request->input('origen'),
+                'to_warehouse_id' => (int) $request->input('destino'),
+                'quantity' => (int) $request->input('unidades'),
+                'description' => trim((string) $request->input('motivo_traslado')) ?: null,
+            ], session('api_token'));
+        } catch (Throwable $e) {
+            return $this->sinConexion();
+        }
+
+        if ($r->status() === 422) {
+            return back()->withInput()->withErrors(array_filter([
+                'origen' => $r->json('errors.from_warehouse_id.0'),
+                'destino' => $r->json('errors.to_warehouse_id.0'),
+                'unidades' => $r->json('errors.quantity.0') ?? ($r->json('errors') ? null : $r->json('message')),
+            ]));
+        }
+
+        if (! $r->successful()) {
+            return $this->fallo($r, 'No fue posible registrar el traslado.');
+        }
+
+        return redirect()->route('products.show', $id)->with('exito', 'Traslado registrado. El total del producto no cambia.');
     }
 
     // ------------------------------------------------------------------
@@ -353,6 +406,7 @@ class ProductController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'category_id' => ['required', 'integer'],
+            'supplier_id' => ['nullable', 'integer'],
             'unit' => ['required', 'string', 'max:30'],
             'price' => ['required', 'numeric', 'min:0'],
             'stock_inicial' => ['nullable', 'integer', 'min:0'],
@@ -369,6 +423,7 @@ class ProductController extends Controller
             'name' => trim((string) $request->input('name')),
             'description' => trim((string) $request->input('description')) ?: null,
             'category_id' => (int) $request->input('category_id'),
+            'supplier_id' => $request->filled('supplier_id') ? (int) $request->input('supplier_id') : null,
             'unit' => trim((string) $request->input('unit')),
             'price' => $request->input('price'),
         ];

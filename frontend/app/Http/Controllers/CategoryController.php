@@ -53,7 +53,7 @@ class CategoryController extends Controller
             return redirect()->route('categories.index')->with('error', 'La categoría no existe o no se pudo consultar.');
         }
 
-        return view('categories.edit', ['categoria' => $categoria, 'categorias' => $categorias]);
+        return view('categories.edit', ['categoria' => $categoria, 'categorias' => $categorias, 'excluidas' => $this->ramaDe($id, $categorias)]);
     }
 
     public function update(int $id, Request $request, ApiService $api)
@@ -71,6 +71,36 @@ class CategoryController extends Controller
         }
 
         return redirect()->route('categories.index')->with('exito', 'Categoría actualizada correctamente.');
+    }
+
+    public function destroy(int $id, ApiService $api)
+    {
+        try {
+            $r = $api->delete("categories/{$id}", session('api_token'));
+        } catch (Throwable $e) {
+            return $this->sinConexion();
+        }
+
+        if (! $r->successful()) {
+            return $this->fallo($r, 'No fue posible eliminar la categoría.');
+        }
+
+        return redirect()->route('categories.index')->with('exito', 'Categoría eliminada.');
+    }
+
+    /** La categoría y todas las que dependen de ella: ninguna puede ser su padre. */
+    private function ramaDe(int $id, array $categorias): array
+    {
+        $rama = [$id];
+        for ($i = 0; $i < count($rama); $i++) {
+            foreach ($categorias as $c) {
+                if ((int) ($c['parent_id'] ?? 0) === $rama[$i] && ! in_array((int) $c['id'], $rama, true)) {
+                    $rama[] = (int) $c['id'];
+                }
+            }
+        }
+
+        return $rama;
     }
 
     private function reglas(): array

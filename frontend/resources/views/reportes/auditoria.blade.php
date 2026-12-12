@@ -6,12 +6,13 @@
 @section('content')
 
 @php
-    $tipos = ['ENTRADA' => 'Entrada', 'SALIDA' => 'Salida', 'AJUSTE' => 'Ajuste', 'RECEPCION_MERCANCIA' => 'Recepción de mercancía', 'DEVOLUCION_CLIENTE' => 'Devolución de cliente', 'DEVOLUCION_PROVEEDOR' => 'Devolución a proveedor'];
-    $nivelTipo = ['ENTRADA' => 'ok', 'RECEPCION_MERCANCIA' => 'ok', 'DEVOLUCION_CLIENTE' => 'ok', 'SALIDA' => 'info', 'AJUSTE' => 'warn', 'DEVOLUCION_PROVEEDOR' => 'crit'];
+    $tipos = ['ENTRADA' => 'Entrada', 'SALIDA' => 'Salida', 'AJUSTE' => 'Ajuste', 'TRASLADO' => 'Traslado entre bodegas', 'RECEPCION_MERCANCIA' => 'Recepción de mercancía', 'DEVOLUCION_CLIENTE' => 'Devolución de cliente', 'DEVOLUCION_PROVEEDOR' => 'Devolución a proveedor',
+        'ORDEN_CREADA' => 'Orden creada', 'ORDEN_ENVIADA' => 'Orden enviada', 'ORDEN_CANCELADA' => 'Orden cancelada'];
+    $nivelTipo = ['ENTRADA' => 'ok', 'RECEPCION_MERCANCIA' => 'ok', 'DEVOLUCION_CLIENTE' => 'ok', 'SALIDA' => 'info', 'TRASLADO' => 'info', 'AJUSTE' => 'warn', 'DEVOLUCION_PROVEEDOR' => 'crit'];
     $hayFiltros = ! empty($filtros['producto']) || ! empty($filtros['tipo']);
 @endphp
 
-<x-page-header titulo="Kardex · auditoría" descripcion="Quién, cuándo y qué movimiento se hizo sobre el inventario. Bitácora inmutable de ms-auditoria." />
+<x-page-header titulo="Kardex · auditoría" descripcion="Quién, cuándo y qué se hizo sobre el inventario y las órdenes de compra. Bitácora inmutable de ms-auditoria." />
 
 <form method="GET" action="{{ route('reportes.auditoria') }}" class="card toolbar" role="search">
     <label class="field" style="max-width: 190px; flex-basis: 170px">
@@ -51,7 +52,7 @@
         <div class="card__head">
             <div>
                 <h2 class="card__title">{{ number_format($total, 0, ',', '.') }} {{ $total === 1 ? 'registro' : 'registros' }}</h2>
-                <p class="card__sub">Las fechas se muestran en hora UTC</p>
+                <p class="card__sub">Las fechas se muestran en hora UTC. En las órdenes, las cantidades son unidades pedidas, no stock</p>
             </div>
         </div>
 

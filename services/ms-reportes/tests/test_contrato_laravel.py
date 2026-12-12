@@ -47,3 +47,15 @@ def test_devolucion_a_proveedor_cambia_el_stock_pero_no_es_una_venta(app):
     r = rotacion(datetime(2026, 11, 1), datetime(2026, 12, 1), app.config["TIPOS_SALIDA"])
     mayor = next(v for k, v in r.items() if "mayor" in k)
     assert [(x["producto_id"], x["unidades_salida"]) for x in mayor] == [(7, 4)]
+
+
+def test_traslado_de_ms_inventory_reparte_el_saldo_sin_cambiar_el_semaforo(app, client):
+    procesar_mensaje(_msg("ProductoActualizado", {"producto_id": 7, "codigo": "P7", "nombre": "Cuaderno", "precio": 100, "activo": True}, "ms-catalog"))
+    procesar_mensaje(_msg("MovimientoRegistrado", {
+        "movimiento_id": 90, "producto_id": 7, "bodega_id": 1, "bodega_destino_id": 2, "tipo": "traslado", "cantidad": 50,
+        "cantidad_anterior": 50, "cantidad_nueva": 50, "estado": "disponible", "motivo": "Bodega principal → Norte",
+        "saldos": [{"bodega_id": 1, "cantidad": 0, "estado": "agotado"}, {"bodega_id": 2, "cantidad": 50, "estado": "disponible"}]}, "ms-inventory", eid="laravel-2"))
+    filas = client.get("/reportes/existencias?producto=7").get_json()["datos"]
+    assert {f["bodega_id"]: (f["cantidad"], f["estado"]) for f in filas} == {1: (0, "agotado"), 2: (50, "disponible")}
+    d = client.get("/reportes/dashboard").get_json()
+    assert d["semaforo"] == {"disponible": 1, "stock_bajo": 0, "agotado": 0} and d["unidades_totales"] == 50

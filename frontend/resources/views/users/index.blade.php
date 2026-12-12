@@ -35,10 +35,10 @@
             @if (count($usuarios) > 0)
                 <div class="table-wrap">
                     <table class="table">
-                        <thead><tr><th>Usuario</th><th>Rol</th><th>Creado</th><th class="r">Acciones</th></tr></thead>
+                        <thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th>Creado</th><th class="r">Acciones</th></tr></thead>
                         <tbody>
                             @foreach ($usuarios as $u)
-                                @php $esYo = (int) ($u['id'] ?? 0) === $yoId; @endphp
+                                @php $esYo = (int) ($u['id'] ?? 0) === $yoId; $activo = (bool) ($u['active'] ?? true); @endphp
                                 <tr>
                                     <td>
                                         <div class="person">
@@ -50,11 +50,22 @@
                                         </div>
                                     </td>
                                     <td><span class="pill-role">{{ $u['role']['name'] ?? '-' }}</span></td>
+                                    <td><span class="badge badge--{{ $activo ? 'ok' : 'neutral' }}">{{ $activo ? 'Activo' : 'Inactivo' }}</span></td>
                                     <td class="cell-muted">{{ substr((string) ($u['created_at'] ?? ''), 0, 10) ?: '-' }}</td>
                                     <td>
                                         <div class="row-actions">
                                             <a class="icon-action" href="{{ route('users.edit', $u['id']) }}" title="Editar" aria-label="Editar a {{ $u['name'] ?? 'usuario' }}"><x-icon name="pencil" :size="17" /></a>
                                             @unless ($esYo)
+                                                <form method="POST" action="{{ route('users.status', $u['id']) }}"
+                                                      @if ($activo)
+                                                          data-confirm-titulo="¿Inactivar usuario?"
+                                                          data-confirm="{{ $u['name'] ?? 'El usuario' }} no podrá iniciar sesión hasta que lo actives de nuevo. Se conserva su historial."
+                                                          data-confirm-boton="Inactivar"
+                                                      @endif>
+                                                    @csrf
+                                                    <input type="hidden" name="active" value="{{ $activo ? 0 : 1 }}">
+                                                    <button type="submit" class="icon-action" title="{{ $activo ? 'Inactivar' : 'Activar' }}" aria-label="{{ $activo ? 'Inactivar' : 'Activar' }} a {{ $u['name'] ?? 'usuario' }}"><x-icon name="power" :size="17" /></button>
+                                                </form>
                                                 <form method="POST" action="{{ route('users.destroy', $u['id']) }}"
                                                       data-confirm-titulo="¿Eliminar usuario?"
                                                       data-confirm="{{ $u['name'] ?? 'El usuario' }} ya no podrá iniciar sesión. Esta acción no se puede deshacer."

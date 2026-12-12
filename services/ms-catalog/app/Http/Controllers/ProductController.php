@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Services\EventPublisher;
+use App\Services\SupplierClient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
-    public function __construct(private EventPublisher $events)
+    public function __construct(private EventPublisher $events, private SupplierClient $suppliers)
     {
     }
 
@@ -69,6 +70,10 @@ class ProductController extends Controller
             'supplier_id' => ['nullable', 'integer', 'min:1'],
         ]);
 
+        if (isset($data['supplier_id'])) {
+            $this->suppliers->assertActive((int) $data['supplier_id']);
+        }
+
         $product = Product::create($data);
         $this->publicarProducto($product->fresh());
 
@@ -92,6 +97,11 @@ class ProductController extends Controller
             'supplier_id' => ['nullable', 'integer', 'min:1'],
             'active' => ['sometimes', 'boolean'],
         ]);
+
+        // Solo si cambia: un producto puede conservar un proveedor que luego quedó inactivo
+        if (isset($data['supplier_id']) && (int) $data['supplier_id'] !== $product->supplier_id) {
+            $this->suppliers->assertActive((int) $data['supplier_id']);
+        }
 
         $product->update($data);
         $this->publicarProducto($product->fresh());

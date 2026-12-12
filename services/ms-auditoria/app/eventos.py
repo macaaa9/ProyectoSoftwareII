@@ -11,6 +11,7 @@ TIPO_POR_ROUTING_KEY = {
     "inventario.movimiento.registrado": "MovimientoRegistrado",
     "compras.mercancia.recibida": "MercanciaRecibida",
     "compras.devolucion.registrada": "DevolucionProveedorRegistrada",
+    "compras.orden.registrada": "OrdenCompraRegistrada",
 }
 
 
@@ -130,5 +131,34 @@ def construir_registros(evento, routing_key=None, evento_id=None):
                 "referencia": _texto(referencia, 100),
             }
         ]
+
+    if tipo == "OrdenCompraRegistrada":
+        accion = str(datos.get("accion") or "").strip().lower()
+        if accion not in ("creada", "enviada", "cancelada"):
+            raise EventoInvalido(f"acción de orden desconocida: {datos.get('accion')!r}")
+        items = datos.get("items")
+        if not isinstance(items, list) or not items or not all(isinstance(i, dict) for i in items):
+            raise EventoInvalido("OrdenCompraRegistrada requiere una lista 'items' no vacía")
+        orden_id = _entero(datos.get("orden_id"), "orden_id", requerido=True)
+        usuario = _entero(datos.get("usuario_id"), "usuario_id")
+        registros = []
+        for i, item in enumerate(items):
+            pedida = _entero(item.get("cantidad"), "items[].cantidad", requerido=True)
+            registros.append(
+                {
+                    "evento_id": f"{base_id}#{i}",
+                    "usuario_id": usuario,
+                    "fecha_hora": fecha,
+                    "servicio_origen": _texto(origen or "ms-purchase", 50),
+                    "tipo_operacion": f"ORDEN_{accion.upper()}",
+                    "producto_id": _entero(item.get("producto_id"), "items[].producto_id", requerido=True),
+                    # Unidades pedidas, no stock: crear las suma, cancelar las anula y enviar no las cambia
+                    "cantidad_anterior": 0 if accion == "creada" else pedida,
+                    "cantidad_modificada": 0 if accion == "enviada" else pedida,
+                    "motivo": _texto(datos.get("motivo") or f"Orden {accion}", 255),
+                    "referencia": f"OC-{orden_id}",
+                }
+            )
+        return registros
 
     return []  # tipo que este servicio no audita: se ignora

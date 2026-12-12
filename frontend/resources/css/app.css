@@ -196,8 +196,20 @@ html[data-sb='collapsed'] .shell {
 
 .sb-nav {
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 4px;
+    /* En pantallas bajas el menú se desplaza. El margen deja ver la marca del enlace activo, que sobresale */
+    min-height: 0;
+    margin: 0 -14px;
+    padding: 0 14px;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(185, 198, 218, 0.3) transparent;
+}
+
+.sb-nav > * {
+    flex-shrink: 0;
 }
 
 .sb-label {

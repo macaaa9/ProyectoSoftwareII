@@ -44,6 +44,7 @@ class AuthController extends Controller
                 ]);
             }
 
+            $request->session()->regenerate();
             session([
                 'api_token' => $token,
                 'user' => $data['user'] ?? $data['data']['user'] ?? [],
@@ -58,9 +59,17 @@ class AuthController extends Controller
         }
     }
 
-    public function logout()
+    /** Anula el token en el API y cierra la sesion local, aunque el API no responda. */
+    public function logout(Request $request, ApiService $api)
     {
-        session()->forget(['api_token', 'user']);
+        try {
+            $api->post('auth/logout', [], session('api_token'));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return redirect()->route('login');
     }

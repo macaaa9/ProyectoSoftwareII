@@ -89,6 +89,46 @@ abstract class Controller
         return $productos;
     }
 
+    /**
+     * Proveedores activos [id => nombre]; vacio si ms-purchase falla. $incluir: proveedor que debe
+     * aparecer aunque este inactivo (el que ya tiene un producto).
+     */
+    protected function listaProveedores(ApiService $api, ?int $incluir = null): array
+    {
+        $proveedores = [];
+        $pagina = 1;
+
+        try {
+            do {
+                $r = $api->get('suppliers?' . http_build_query(['per_page' => 100, 'page' => $pagina]), session('api_token'));
+                $proveedores += array_column($r->json('data') ?? [], 'name', 'id');
+            } while ($r->successful() && $pagina++ < (int) $r->json('last_page'));
+
+            if ($incluir && ! isset($proveedores[$incluir])) {
+                $r = $api->get("suppliers/{$incluir}", session('api_token'));
+                $proveedores[$incluir] = $r->successful() ? $r->json('name') . ' (inactivo)' : "Proveedor {$incluir}";
+            }
+        } catch (Throwable $e) {
+            if ($incluir) {
+                $proveedores += [$incluir => "Proveedor {$incluir}"];
+            }
+        }
+
+        return $proveedores;
+    }
+
+    /** Bodegas [id => nombre], todas o solo las activas; vacio si ms-inventory falla. */
+    protected function listaBodegas(ApiService $api, bool $soloActivas = false): array
+    {
+        try {
+            $r = $api->get('warehouses' . ($soloActivas ? '?active=1' : ''), session('api_token'));
+
+            return array_column($r->json('data') ?? [], 'name', 'id');
+        } catch (Throwable $e) {
+            return [];
+        }
+    }
+
     /** Categorias del catalogo; si el servicio falla devuelve una lista vacia. */
     protected function listaCategorias(ApiService $api): array
     {

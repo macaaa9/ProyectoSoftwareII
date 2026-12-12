@@ -21,12 +21,16 @@
 
         <div class="span-2">
             <x-seleccion nombre="role_id" etiqueta="Rol" :opciones="$opcionesRol" :valor="$usuario['role_id'] ?? ''" vacio="Selecciona un rol" :requerido="true"
-                         :ayuda="$esYo ? 'No puedes cambiar tu propio rol.' : 'Administrator gestiona todo el sistema; Seller opera ventas e inventario.'" />
+                         :ayuda="$esYo ? 'No puedes cambiar tu propio rol.' : 'Administrator gestiona todo el sistema; los demás roles consultan y registran movimientos de stock.'" />
         </div>
 
-        <x-campo nombre="password" :etiqueta="$esEdicion ? 'Nueva contraseña' : 'Contraseña'" tipo="password" :requerido="! $esEdicion" minlength="8" autocomplete="new-password"
-                 :ayuda="$esEdicion ? 'Déjala vacía para conservar la actual.' : 'Mínimo 8 caracteres.'" />
-        <x-campo nombre="password_confirmation" etiqueta="Confirmar contraseña" tipo="password" :requerido="! $esEdicion" minlength="8" autocomplete="new-password" />
+        @if ($esYo)
+            <p class="help span-2">Para cambiar tu contraseña, usa <a class="link" href="{{ route('password.edit') }}">Cambiar contraseña</a>.</p>
+        @else
+            <x-campo nombre="password" :etiqueta="$esEdicion ? 'Nueva contraseña' : 'Contraseña'" tipo="password" :requerido="! $esEdicion" minlength="8" autocomplete="new-password"
+                     :ayuda="$esEdicion ? 'Déjala vacía para conservar la actual.' : 'Mínimo 8 caracteres.'" />
+            <x-campo nombre="password_confirmation" etiqueta="Confirmar contraseña" tipo="password" :requerido="! $esEdicion" minlength="8" autocomplete="new-password" />
+        @endif
     </div>
 
     <div class="form-actions">

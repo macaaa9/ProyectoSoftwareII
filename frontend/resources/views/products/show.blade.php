@@ -18,7 +18,10 @@
     $nivel = ['agotado' => 'crit', 'stock_bajo' => 'warn', 'disponible' => 'ok'][$estadoStock] ?? 'ok';
     $tiposMov = ['entry' => 'Entrada', 'exit' => 'Salida', 'adjustment' => 'Ajuste',
         'purchase_receipt' => 'Recepción de compra', 'customer_return' => 'Devolución de cliente', 'supplier_return' => 'Devolución a proveedor'];
-    $nivelMov = ['entry' => 'ok', 'exit' => 'info', 'adjustment' => 'warn', 'purchase_receipt' => 'ok', 'customer_return' => 'ok', 'supplier_return' => 'crit'];
+    $tiposMov['transfer'] = 'Traslado';
+    $reparto = $inventario['warehouses'] ?? [];
+    $principal = array_key_first($bodegas);
+    $nivelMov = ['transfer' => 'info', 'entry' => 'ok', 'exit' => 'info', 'adjustment' => 'warn', 'purchase_receipt' => 'ok', 'customer_return' => 'ok', 'supplier_return' => 'crit'];
 @endphp
 
 <a class="back" href="{{ route('products.index') }}"><x-icon name="arrow-left" :size="16" /> Volver a productos</a>
@@ -60,6 +63,7 @@
                 <dl class="facts">
                     <div><dt>Código</dt><dd><span class="code">{{ $producto['code'] ?? '-' }}</span></dd></div>
                     <div><dt>Categoría</dt><dd>@if (! empty($producto['category']['name']))<span class="tag">{{ $producto['category']['name'] }}</span>@else - @endif</dd></div>
+                    <div><dt>Proveedor</dt><dd>@if (! empty($producto['supplier_id']))<a class="link" href="{{ route('proveedores.show', $producto['supplier_id']) }}">{{ $proveedor ?? 'Ver proveedor' }}</a>@else Sin proveedor @endif</dd></div>
                     <div><dt>Precio de venta</dt><dd>$ {{ $dinero($producto['price'] ?? 0) }}</dd></div>
                     <div><dt>Unidad</dt><dd>{{ $producto['unit'] ?? '-' }}</dd></div>
                     <div class="span-2"><dt>Descripción</dt><dd style="font-weight: 450">{{ ($producto['description'] ?? '') ?: 'Sin descripción.' }}</dd></div>
@@ -83,9 +87,13 @@
                             <li>
                                 <div>
                                     <span class="badge badge--{{ $nivelMov[$tipo] ?? 'neutral' }}">{{ $tiposMov[$tipo] ?? $tipo }}</span>
-                                    <small>{{ substr(str_replace('T', ' ', $m['created_at'] ?? ''), 0, 16) }}@if (! empty($m['description'])) · {{ $m['description'] }}@endif @if (! empty($m['reference'])) · {{ $m['reference'] }}@endif</small>
+                                    <small>{{ substr(str_replace('T', ' ', $m['created_at'] ?? ''), 0, 16) }}@if ($tipo === 'transfer') · {{ $bodegas[$m['warehouse_id']] ?? '?' }} → {{ $bodegas[$m['destination_warehouse_id']] ?? '?' }}@elseif (count($bodegas) > 1 && isset($bodegas[$m['warehouse_id'] ?? 0])) · {{ $bodegas[$m['warehouse_id']] }}@endif @if (! empty($m['description'])) · {{ $m['description'] }}@endif @if (! empty($m['reference'])) · {{ $m['reference'] }}@endif</small>
                                 </div>
-                                <b>{{ $m['previous_stock'] ?? '-' }} → {{ $m['new_stock'] ?? '-' }}</b>
+                                @if ($tipo === 'transfer')
+                                    <b>{{ $m['quantity'] }} und.</b>
+                                @else
+                                    <b>{{ $m['previous_stock'] ?? '-' }} → {{ $m['new_stock'] ?? '-' }}</b>
+                                @endif
                             </li>
                         @endforeach
                     </ul>
@@ -116,6 +124,14 @@
                         <span>unidades · mínimo {{ $dinero($minimo) }}@if ($maximo !== null) · máximo {{ $dinero($maximo) }}@endif @if (! empty($inventario['location'])) · {{ $inventario['location'] }}@endif</span>
                     </div>
 
+                    @if (count($reparto) > 1)
+                        <dl class="facts" style="margin: 16px 0">
+                            @foreach ($reparto as $s)
+                                <div><dt>{{ $s['name'] }}</dt><dd>{{ $dinero($s['quantity']) }}</dd></div>
+                            @endforeach
+                        </dl>
+                    @endif
+
                     @if ($sugerido !== null)
                         <div class="notice">
                             <x-icon name="refresh" :size="20" />
@@ -132,13 +148,37 @@
                         @csrf
                         <x-errores-generales />
                         <x-seleccion nombre="type" etiqueta="Tipo de movimiento" :opciones="['entry' => 'Entrada (suma unidades)', 'exit' => 'Salida (resta unidades)', 'customer_return' => 'Devolución de cliente (suma unidades)', 'adjustment' => 'Ajuste (fija el stock final)']" valor="entry" :requerido="true" />
-                        <x-campo nombre="quantity" etiqueta="Cantidad" tipo="number" min="1" step="1" :requerido="true" placeholder="Ej. 20" ayuda="En un ajuste, la cantidad es el stock final que debe quedar." />
+                        @if (count($bodegasActivas) > 1)
+                            <x-seleccion nombre="warehouse_id" etiqueta="Bodega" :opciones="$bodegasActivas" :valor="$principal" :requerido="true" />
+                        @endif
+                        <x-campo nombre="quantity" etiqueta="Cantidad" tipo="number" min="0" step="1" :requerido="true" placeholder="Ej. 20" ayuda="En un ajuste, la cantidad es el stock final que debe quedar en la bodega; puede ser 0." />
                         <x-campo nombre="description" etiqueta="Motivo" maxlength="255" placeholder="Ej. Compra a proveedor, conteo físico…" ayuda="Obligatorio en una devolución." />
                         <x-campo nombre="reference" etiqueta="Referencia" maxlength="100" placeholder="Ej. Factura 1024" ayuda="Opcional: número de factura o documento." />
                         <button type="submit" class="btn btn--primary" style="width: 100%"><x-icon name="arrow-up-down" :size="18" /> Registrar movimiento</button>
                     </form>
                 </div>
             </section>
+
+            @if (count($bodegasActivas) > 1)
+                <section class="card" aria-labelledby="t-traslado">
+                    <div class="card__head">
+                        <div>
+                            <h2 class="card__title" id="t-traslado">Trasladar entre bodegas</h2>
+                            <p class="card__sub">El total del producto no cambia</p>
+                        </div>
+                    </div>
+                    <div class="card__body">
+                        <form method="POST" action="{{ route('products.transfer', $producto['id']) }}" class="form">
+                            @csrf
+                            <x-seleccion nombre="origen" etiqueta="Desde" :opciones="$bodegasActivas" :valor="$principal" :requerido="true" />
+                            <x-seleccion nombre="destino" etiqueta="Hacia" :opciones="$bodegasActivas" vacio="Selecciona una bodega" :requerido="true" />
+                            <x-campo nombre="unidades" etiqueta="Unidades" tipo="number" min="1" step="1" :requerido="true" placeholder="Ej. 20" />
+                            <x-campo nombre="motivo_traslado" etiqueta="Motivo" maxlength="255" placeholder="Ej. Surtir el punto de venta" />
+                            <button type="submit" class="btn btn--primary" style="width: 100%"><x-icon name="arrow-right" :size="18" /> Trasladar</button>
+                        </form>
+                    </div>
+                </section>
+            @endif
 
             @if ($esAdmin)
                 <section class="card" aria-labelledby="t-param">

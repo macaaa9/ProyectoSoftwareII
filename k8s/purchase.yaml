@@ -36,6 +36,8 @@ data:
   RABBITMQ_HOST: rabbitmq
   RABBITMQ_PORT: "5672"
   RABBITMQ_USER: papiers
+  RABBITMQ_MGMT_URL: http://rabbitmq:15672
+  RABBITMQ_EXCHANGE: papiers.eventos
 
   VALIDATE_PRODUCTS: "true"
 

@@ -13,6 +13,7 @@ VERSION=1.0
 
 # servicio -> carpeta con su Dockerfile
 declare -A CARPETAS=(
+  [frontend]=frontend
   [gateway]=gateway
   [identity]=services/ms-identity
   [catalog]=services/ms-catalog
@@ -67,8 +68,14 @@ paso "Esquema inmutable de ms-auditoria"
 kubectl -n "$NS" exec -i mysql-0 -- sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -h127.0.0.1 -uroot --default-character-set=utf8mb4' \
   < services/ms-auditoria/sql/schema.sql
 
+# Las imagenes nuevas llevan la misma etiqueta: sin reiniciar, los pods seguirian con el codigo anterior
+if [[ "${1:-}" != "--sin-build" ]]; then
+  paso "Reiniciando los pods con las imagenes nuevas"
+  kubectl -n "$NS" rollout restart deployment "${!CARPETAS[@]}" ms-auditoria-worker ms-reportes-worker
+fi
+
 # 4. Microservicios listos
-for d in gateway identity catalog inventory purchase notifications ms-auditoria ms-auditoria-worker ms-reportes ms-reportes-worker; do
+for d in frontend gateway identity catalog inventory purchase mailpit notifications ms-auditoria ms-auditoria-worker ms-reportes ms-reportes-worker; do
   kubectl -n "$NS" rollout status "deployment/$d" --timeout=300s
 done
 
@@ -86,7 +93,12 @@ kubectl -n "$NS" get pods,svc,hpa
 
 cat <<EOF
 
-Listo. El API Gateway es el unico servicio expuesto (NodePort 30000):
+Listo. Pagina web (NodePort 30006), con admin@papiers.test / Admin12345!:
+  Docker Desktop : http://localhost:30006
+  minikube       : minikube service frontend -n $NS --url
+  cualquiera     : kubectl -n $NS port-forward svc/frontend 8006:8000   ->  http://localhost:8006
+
+API Gateway (NodePort 30000), unica entrada a los microservicios:
   Docker Desktop : http://localhost:30000/api
   minikube       : minikube service gateway -n $NS --url
   cualquiera     : kubectl -n $NS port-forward svc/gateway 8000:8000   ->  http://localhost:8000/api

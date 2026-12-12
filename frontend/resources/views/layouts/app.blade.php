@@ -15,7 +15,8 @@
             ['ruta' => 'categories.index', 'activo' => 'categories.*', 'texto' => 'Categorías', 'icono' => 'tag'],
         ],
         'Inventario' => [
-            ['ruta' => 'reportes.existencias', 'activo' => 'reportes.existencias', 'texto' => 'Existencias', 'icono' => 'warehouse'],
+            ['ruta' => 'reportes.existencias', 'activo' => 'reportes.existencias', 'texto' => 'Existencias', 'icono' => 'package'],
+            ['ruta' => 'bodegas.index', 'activo' => 'bodegas.*', 'texto' => 'Bodegas', 'icono' => 'warehouse'],
             ['ruta' => 'reposicion.index', 'activo' => 'reposicion.*', 'texto' => 'Reposición', 'icono' => 'refresh'],
             ['ruta' => 'reportes.auditoria', 'activo' => 'reportes.auditoria', 'texto' => 'Kardex (auditoría)', 'icono' => 'clipboard'],
         ],
@@ -28,6 +29,7 @@
     if ($esAdmin) {
         $menu['Administración'] = [
             ['ruta' => 'users.index', 'activo' => 'users.*', 'texto' => 'Usuarios', 'icono' => 'users'],
+            ['ruta' => 'roles.index', 'activo' => 'roles.*', 'texto' => 'Roles', 'icono' => 'shield'],
         ];
     }
 @endphp
@@ -123,6 +125,7 @@
                         <strong>{{ $nombre }}</strong>
                         @if ($rol)<span>{{ $rol }}</span>@endif
                     </div>
+                    <a class="menu-item" href="{{ route('password.edit') }}"><x-icon name="key" :size="18" /> Cambiar contraseña</a>
                     <form action="{{ route('logout') }}" method="POST">
                         @csrf
                         <button type="submit" class="menu-item">
