@@ -4,7 +4,9 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\OrdenController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\ReportesController;
 use App\Http\Controllers\ReposicionController;
 use App\Http\Controllers\UserController;
@@ -49,6 +51,11 @@ Route::middleware(\App\Http\Middleware\EnsureApiToken::class)->group(function ()
     Route::get('/reposicion', [ReposicionController::class, 'index'])
         ->name('reposicion.index');
 
+    // Compras (ms-purchase)
+    Route::get('/proveedores', [ProveedorController::class, 'index'])->name('proveedores.index');
+    Route::get('/ordenes', [OrdenController::class, 'index'])->name('ordenes.index');
+    Route::get('/ordenes/{id}', [OrdenController::class, 'show'])->whereNumber('id')->name('ordenes.show');
+
     Route::get('/kardex', [ReportesController::class, 'auditoria'])
         ->name('reportes.auditoria');
 
@@ -66,6 +73,15 @@ Route::middleware(\App\Http\Middleware\EnsureApiToken::class)->group(function ()
         Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
         Route::get('/categories/{id}/edit', [CategoryController::class, 'edit'])->whereNumber('id')->name('categories.edit');
         Route::put('/categories/{id}', [CategoryController::class, 'update'])->whereNumber('id')->name('categories.update');
+
+        Route::post('/proveedores', [ProveedorController::class, 'store'])->name('proveedores.store');
+
+        Route::get('/ordenes/create', [OrdenController::class, 'create'])->name('ordenes.create');
+        Route::post('/ordenes', [OrdenController::class, 'store'])->name('ordenes.store');
+        Route::post('/ordenes/{id}/estado', [OrdenController::class, 'updateStatus'])->whereNumber('id')->name('ordenes.status');
+        Route::post('/ordenes/{id}/recepcion', [OrdenController::class, 'receive'])->whereNumber('id')->name('ordenes.receive');
+        Route::post('/ordenes/{id}/devolucion', [OrdenController::class, 'returnToSupplier'])->whereNumber('id')->name('ordenes.return');
+        Route::post('/ordenes/{id}/confirmar', [OrdenController::class, 'confirmPending'])->whereNumber('id')->name('ordenes.confirm');
 
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::get('/users/create', [UserController::class, 'create'])->name('users.create');

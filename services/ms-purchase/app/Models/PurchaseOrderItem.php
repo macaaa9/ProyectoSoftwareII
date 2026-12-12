@@ -12,9 +12,18 @@ class PurchaseOrderItem extends Model
         'received_quantity', 'unit_price',
     ];
 
+    protected $appends = ['pending_quantity'];
+
+    protected $attributes = ['received_quantity' => 0];
+
+    public function getPendingQuantityAttribute(): int
+    {
+        return max(0, $this->quantity - $this->received_quantity);
+    }
+
     protected function casts(): array
     {
-        return ['unit_price' => 'decimal:2'];
+        return ['unit_price' => 'decimal:2', 'quantity' => 'integer', 'received_quantity' => 'integer'];
     }
 
     public function purchaseOrder(): BelongsTo

@@ -12,7 +12,13 @@
     $sinMaximo = collect($filas)->whereNull('inventario.maximum_stock')->count();
 @endphp
 
-<x-page-header titulo="Reposición" descripcion="Productos agotados o con stock bajo. Cantidad sugerida = stock máximo − stock actual." />
+<x-page-header titulo="Reposición" descripcion="Productos agotados o con stock bajo. Cantidad sugerida = stock máximo − stock actual.">
+    <x-slot:acciones>
+        @if ($esAdmin && $sugeridas > 0)
+            <a class="btn btn--primary" href="{{ route('ordenes.create', ['reponer' => 1]) }}"><x-icon name="plus" :size="18" /> Crear orden con lo sugerido</a>
+        @endif
+    </x-slot:acciones>
+</x-page-header>
 
 @if ($apiError)
     <div class="card">

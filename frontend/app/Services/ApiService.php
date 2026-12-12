@@ -31,6 +31,11 @@ class ApiService
         return $this->request('PUT', $endpoint, $data, $token);
     }
 
+    public function patch($endpoint, $data = [], $token = null)
+    {
+        return $this->request('PATCH', $endpoint, $data, $token);
+    }
+
     public function delete($endpoint, $token = null)
     {
         return $this->request('DELETE', $endpoint, [], $token);

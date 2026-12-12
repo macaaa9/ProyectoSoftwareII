@@ -11,8 +11,6 @@ use Throwable;
  */
 class ReposicionController extends Controller
 {
-    private const MAXIMO_POR_PAGINA = 100; // límite de ms-catalog
-
     public function index(ApiService $api)
     {
         $token = session('api_token');
@@ -28,17 +26,12 @@ class ReposicionController extends Controller
             }
 
             $porReponer = $r->json('data') ?? [];
-            $productos = [];
-            foreach (array_chunk(array_column($porReponer, 'product_id'), self::MAXIMO_POR_PAGINA) as $ids) {
-                $p = $api->get('products?' . http_build_query([
-                    'ids' => implode(',', $ids), 'per_page' => self::MAXIMO_POR_PAGINA,
-                ]), $token);
-                if (! $p->successful()) {
-                    return view('reposicion.index', $error);
-                }
-                $productos += array_column($p->json('data') ?? [], null, 'id');
-            }
         } catch (Throwable $e) {
+            return view('reposicion.index', $error);
+        }
+
+        $productos = $this->productosPorId($api, array_column($porReponer, 'product_id'));
+        if ($productos === null) {
             return view('reposicion.index', $error);
         }
 

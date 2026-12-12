@@ -76,7 +76,7 @@ class PurchaseOrderController extends Controller
 
     public function show(PurchaseOrder $purchaseOrder): JsonResponse
     {
-        return response()->json($purchaseOrder->load('supplier:id,name', 'items'));
+        return response()->json($purchaseOrder->detail());
     }
 
     // PATCH /api/purchase-orders/{id}/status  (sent or cancelled)
@@ -86,14 +86,19 @@ class PurchaseOrderController extends Controller
             'status' => ['required', Rule::in([PurchaseOrder::SENT, PurchaseOrder::CANCELLED])],
         ]);
 
-        if (! $purchaseOrder->canChangeTo($data['status'])) {
-            return response()->json([
-                'message' => "Cannot change an order from {$purchaseOrder->status} to {$data['status']}",
-            ], 422);
-        }
+        // Bloqueada: no se puede cancelar una orden mientras se está recibiendo
+        return DB::transaction(function () use ($purchaseOrder, $data) {
+            $order = PurchaseOrder::lockForUpdate()->findOrFail($purchaseOrder->id);
 
-        $purchaseOrder->update(['status' => $data['status']]);
+            if (! $order->canChangeTo($data['status']) || $order->pendingOperation()) {
+                return response()->json([
+                    'message' => "Cannot change an order from {$order->status} to {$data['status']}",
+                ], 422);
+            }
 
-        return response()->json($purchaseOrder);
+            $order->update(['status' => $data['status']]);
+
+            return response()->json($order);
+        });
     }
 }

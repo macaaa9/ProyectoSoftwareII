@@ -21,6 +21,10 @@ class InventoryController extends Controller
         'entry' => 'entrada',
         'exit' => 'salida',
         'adjustment' => 'ajuste',
+        // Las devoluciones no son ventas: ms-reportes no las cuenta en la rotación
+        StockMovement::RECEPCION => 'recepcion_mercancia',
+        StockMovement::DEVOLUCION_CLIENTE => 'devolucion_cliente',
+        StockMovement::DEVOLUCION_PROVEEDOR => 'devolucion_proveedor',
     ];
 
     // Mínimo que asigna la base de datos cuando no se indica uno
@@ -222,27 +226,20 @@ class InventoryController extends Controller
         ]);
     }
 
-    // Registrar entradas, salidas y ajustes de stock
+    // Registrar entradas, salidas, ajustes y devoluciones de clientes (RF04, RF13)
     public function moveStock(Request $request, $productId)
     {
-        $usuarioId = $request->header('X-User-Id');
-
         $validated = $request->validate([
-            'type' => 'required|in:entry,exit,adjustment',
+            'type' => ['required', Rule::in(['entry', 'exit', 'adjustment', StockMovement::DEVOLUCION_CLIENTE])],
             'quantity' => 'required|integer|min:1',
-            'description' => 'nullable|string|max:255',
+            // Una devolución siempre debe decir por qué
+            'description' => 'nullable|required_if:type,'.StockMovement::DEVOLUCION_CLIENTE.'|string|max:255',
             'reference_id' => 'nullable|integer',
-        ]);
+            'reference' => 'nullable|string|max:100',
+        ], ['description.required_if' => 'Indica el motivo de la devolución.']);
 
-        return DB::transaction(function () use (
-            $validated,
-            $productId,
-            $usuarioId
-        ) {
-            $item = InventoryItem::where(
-                'product_id',
-                $productId
-            )->lockForUpdate()->first();
+        return DB::transaction(function () use ($request, $validated, $productId) {
+            $item = InventoryItem::where('product_id', $productId)->lockForUpdate()->first();
 
             if (!$item) {
                 return response()->json([
@@ -251,60 +248,24 @@ class InventoryController extends Controller
                 ], 404);
             }
 
-            $previousStock = $item->quantity;
-            $quantity = $validated['quantity'];
+            $devolucion = $validated['type'] === StockMovement::DEVOLUCION_CLIENTE;
+            $tipo = $devolucion ? 'entry' : $validated['type'];
 
-            if ($validated['type'] === 'entry') {
-                $newStock = $previousStock + $quantity;
-            } elseif ($validated['type'] === 'exit') {
-                if ($previousStock < $quantity) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Stock insuficiente',
-                        'available' => $previousStock
-                    ], 422);
-                }
-
-                $newStock = $previousStock - $quantity;
-            } else {
-                // En adjustment, quantity representa el stock final.
-                $newStock = $quantity;
+            if ($tipo === 'exit' && $item->quantity < $validated['quantity']) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Stock insuficiente',
+                    'available' => $item->quantity
+                ], 422);
             }
 
-            $item->update([
-                'quantity' => $newStock
-            ]);
-
-            $movement = StockMovement::create([
-                'product_id' => $productId,
-                'type' => $validated['type'],
-                'quantity' => $quantity,
-                'previous_stock' => $previousStock,
-                'new_stock' => $newStock,
+            $movement = $this->registrarMovimiento($item, $tipo, (int) $validated['quantity'], [
+                'concept' => $devolucion ? StockMovement::DEVOLUCION_CLIENTE : null,
                 'description' => $validated['description'] ?? null,
                 'reference_id' => $validated['reference_id'] ?? null,
+                'reference' => $validated['reference'] ?? null,
+                'user_id' => $this->usuario($request),
             ]);
-
-            // Evento asíncrono hacia ms-auditoria y ms-reportes, solo si la transacción confirma
-            $fresco = $item->fresh();
-            DB::afterCommit(function () use ($movement, $fresco, $usuarioId) {
-                $this->events->publish('inventario.movimiento.registrado', 'MovimientoRegistrado', [
-                    'movimiento_id' => $movement->id,
-                    'producto_id' => $movement->product_id,
-                    'bodega_id' => config('services.rabbitmq.bodega_id'),
-                    'tipo' => self::TIPOS_EVENTO[$movement->type] ?? $movement->type,
-                    // En ajustes, quantity es el stock final: se envía la diferencia real
-                    'cantidad' => $movement->type === 'adjustment'
-                        ? abs($movement->new_stock - $movement->previous_stock)
-                        : $movement->quantity,
-                    'cantidad_anterior' => $movement->previous_stock,
-                    'cantidad_nueva' => $movement->new_stock,
-                    'estado' => $fresco->status,
-                    'motivo' => $movement->description,
-                    'referencia' => $movement->reference_id ? 'REF-'.$movement->reference_id : null,
-                    'usuario_id' => is_numeric($usuarioId) ? (int) $usuarioId : null,
-                ]);
-            });
 
             return response()->json([
                 'success' => true,
@@ -313,5 +274,127 @@ class InventoryController extends Controller
                 'movement' => $movement
             ]);
         });
+    }
+
+    /**
+     * Recepción de mercancía o devolución a proveedor (RF06, RF13), pedida por ms-purchase.
+     *
+     * Se aplican todos los productos o ninguno. Es idempotente por operation_id: si ms-purchase no
+     * recibió la respuesta y reintenta, se devuelve lo ya aplicado sin mover el stock otra vez.
+     */
+    public function applyOperation(Request $request)
+    {
+        $validated = $request->validate([
+            'operation_id' => 'required|uuid',
+            'concept' => ['required', Rule::in([StockMovement::RECEPCION, StockMovement::DEVOLUCION_PROVEEDOR])],
+            'reference' => 'required|string|max:100',
+            'description' => 'nullable|string|max:255',
+            'items' => 'required|array|min:1',
+            'items.*.product_id' => 'required|integer|min:1|distinct',
+            'items.*.quantity' => 'required|integer|min:1|max:1000000',
+        ]);
+
+        $recepcion = $validated['concept'] === StockMovement::RECEPCION;
+        // Siempre en el mismo orden, para que dos operaciones simultáneas no se bloqueen entre sí
+        $cantidades = collect($validated['items'])->pluck('quantity', 'product_id')->sortKeys();
+
+        return DB::transaction(function () use ($request, $validated, $recepcion, $cantidades) {
+            if ($recepcion) {
+                // La primera compra de un producto lo da de alta en inventario
+                foreach ($cantidades->keys() as $id) {
+                    InventoryItem::firstOrCreate(['product_id' => $id], ['quantity' => 0, 'minimum_stock' => self::MINIMO_POR_DEFECTO]);
+                }
+            }
+
+            $items = InventoryItem::whereIn('product_id', $cantidades->keys())
+                ->orderBy('product_id')->lockForUpdate()->get()->keyBy('product_id');
+
+            $previos = StockMovement::where('operation_id', $validated['operation_id'])->lockForUpdate()->get();
+            if ($previos->isNotEmpty()) {
+                return response()->json(['success' => true, 'repeated' => true, 'data' => $previos]);
+            }
+
+            if (! $recepcion) {
+                foreach ($cantidades as $id => $cantidad) {
+                    $hay = $items->get($id)?->quantity ?? 0;
+                    if ($hay < $cantidad) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => "Stock insuficiente para devolver: hay $hay unidades disponibles.",
+                            'product_id' => $id,
+                            'available' => $hay,
+                        ], 422);
+                    }
+                }
+            }
+
+            $movimientos = $cantidades->map(fn ($cantidad, $id) => $this->registrarMovimiento(
+                $items[$id], $recepcion ? 'entry' : 'exit', (int) $cantidad, [
+                    'concept' => $validated['concept'],
+                    'description' => $validated['description'] ?? null,
+                    'reference' => $validated['reference'],
+                    'user_id' => $this->usuario($request),
+                    'operation_id' => $validated['operation_id'],
+                ]
+            ))->values();
+
+            return response()->json(['success' => true, 'repeated' => false, 'data' => $movimientos], 201);
+        });
+    }
+
+    // El gateway fija X-User-Id a partir del JWT
+    private function usuario(Request $request): ?int
+    {
+        $id = $request->header('X-User-Id');
+
+        return is_numeric($id) ? (int) $id : null;
+    }
+
+    /**
+     * Cambia el saldo y guarda el movimiento. Debe llamarse dentro de una transacción, con el item
+     * bloqueado y el stock ya validado. En un ajuste, $cantidad es el stock final.
+     */
+    private function registrarMovimiento(InventoryItem $item, string $tipo, int $cantidad, array $datos): StockMovement
+    {
+        $anterior = $item->quantity;
+        $nuevo = match ($tipo) {
+            'entry' => $anterior + $cantidad,
+            'exit' => $anterior - $cantidad,
+            'adjustment' => $cantidad,
+        };
+
+        $item->update(['quantity' => $nuevo]);
+
+        $movement = StockMovement::create($datos + [
+            'product_id' => $item->product_id,
+            'type' => $tipo,
+            'quantity' => $cantidad,
+            'previous_stock' => $anterior,
+            'new_stock' => $nuevo,
+        ]);
+
+        // Evento asíncrono hacia ms-auditoria y ms-reportes, solo si la transacción confirma
+        $estado = $item->status;
+        DB::afterCommit(function () use ($movement, $estado) {
+            $this->events->publish('inventario.movimiento.registrado', 'MovimientoRegistrado', [
+                'movimiento_id' => $movement->id,
+                'producto_id' => $movement->product_id,
+                'bodega_id' => config('services.rabbitmq.bodega_id'),
+                'tipo' => self::TIPOS_EVENTO[$movement->concept ?? $movement->type],
+                // En ajustes, quantity es el stock final: se envía la diferencia real
+                'cantidad' => $movement->type === 'adjustment'
+                    ? abs($movement->new_stock - $movement->previous_stock)
+                    : $movement->quantity,
+                'cantidad_anterior' => $movement->previous_stock,
+                'cantidad_nueva' => $movement->new_stock,
+                'estado' => $estado,
+                'motivo' => $movement->description,
+                'referencia' => $movement->reference
+                    ?? ($movement->reference_id ? 'REF-'.$movement->reference_id : null),
+                'usuario_id' => $movement->user_id,
+            ]);
+        });
+
+        return $movement;
     }
 }

@@ -39,6 +39,8 @@ class AutorizacionPorRolTest extends TestCase
             'POST categories', 'PUT categories/1', 'PATCH categories/1',
             'POST suppliers', 'PUT suppliers/1', 'DELETE suppliers/1', 'POST suppliers/1/products',
             'POST purchase-orders', 'PATCH purchase-orders/1/status',
+            'POST purchase-orders/1/receipts', 'POST purchase-orders/1/returns', 'POST purchase-orders/1/confirm-pending',
+            'POST inventory/operations',
             'POST inventory', 'PUT inventory/1',
             'POST notifications', 'PATCH notifications/1/sent', 'DELETE notifications/1',
         ]);

@@ -19,6 +19,10 @@
             ['ruta' => 'reposicion.index', 'activo' => 'reposicion.*', 'texto' => 'Reposición', 'icono' => 'refresh'],
             ['ruta' => 'reportes.auditoria', 'activo' => 'reportes.auditoria', 'texto' => 'Kardex (auditoría)', 'icono' => 'clipboard'],
         ],
+        'Compras' => [
+            ['ruta' => 'ordenes.index', 'activo' => 'ordenes.*', 'texto' => 'Órdenes de compra', 'icono' => 'inbox'],
+            ['ruta' => 'proveedores.index', 'activo' => 'proveedores.*', 'texto' => 'Proveedores', 'icono' => 'users'],
+        ],
     ];
 
     if ($esAdmin) {

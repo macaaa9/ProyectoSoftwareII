@@ -69,6 +69,26 @@ abstract class Controller
         return back()->withInput()->with('error', 'No fue posible conectar con el API Gateway.');
     }
 
+    /** Productos de ms-catalog (activos o inactivos) indexados por id; nulo si el servicio falla. */
+    protected function productosPorId(ApiService $api, array $ids, bool $activos = true): ?array
+    {
+        $productos = [];
+
+        try {
+            foreach (array_chunk($ids, 100) as $lote) { // 100: limite por pagina de ms-catalog
+                $r = $api->get('products?' . http_build_query(['ids' => implode(',', $lote), 'active' => (int) $activos, 'per_page' => 100]), session('api_token'));
+                if (! $r->successful()) {
+                    return null;
+                }
+                $productos += array_column($r->json('data') ?? [], null, 'id');
+            }
+        } catch (Throwable $e) {
+            return null;
+        }
+
+        return $productos;
+    }
+
     /** Categorias del catalogo; si el servicio falla devuelve una lista vacia. */
     protected function listaCategorias(ApiService $api): array
     {
