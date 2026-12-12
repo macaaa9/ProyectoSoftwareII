@@ -3,7 +3,8 @@
 Carga un catalogo realista de papeleria (categorias, productos, compras iniciales y ventas)
 a traves del API Gateway, para que el demo no dependa de los datos de las pruebas de carga.
 
-Es idempotente: si una categoria o un producto ya existe, lo omite.
+Es idempotente: si una categoria o un producto ya existe, lo omite. La unica excepcion es el stock
+maximo: si un producto del catalogo no lo tiene, se lo asigna (nunca cambia uno ya definido).
 
 Uso:
   python3 scripts/sembrar-catalogo-demo.py --gateway "$(minikube service gateway -n papiers --url)"
@@ -93,6 +94,21 @@ PRODUCTOS = [
 ]
 
 
+def maximo_para(minimo):
+    return minimo * 5
+
+
+def completar_maximo(api, pid, minimo):
+    """Asigna el stock maximo a un producto que no lo tiene. Devuelve True si lo cambio."""
+    estado, r = api.call("GET", f"inventory/{pid}")
+    if estado != 200 or r["data"].get("maximum_stock") is not None:
+        return False
+    estado, r = api.call("PUT", f"inventory/{pid}", {"maximum_stock": maximo_para(minimo)})
+    if estado != 200:
+        print(f"  ! producto {pid}: maximo no asignado ({estado}) {r.get('message', '')}")
+    return estado == 200
+
+
 def trozos(total, partes=3):
     """Reparte las ventas en varios movimientos para que el Kardex se vea natural."""
     if total <= 3:
@@ -162,11 +178,13 @@ def main():
             sys.exit(f"No se pudo crear la categoria {nombre} ({estado}): {r}")
 
     # Productos, inventario (entrada inicial) y ventas
-    creados = omitidos = 0
+    creados = omitidos = completados = 0
     for codigo, nombre, cat, unidad, precio, final, minimo, vendidas in PRODUCTOS:
         estado, r = api.call("GET", "products?" + urllib.parse.urlencode({"q": codigo, "active": 1, "per_page": 5}))
-        if estado == 200 and any(p.get("code") == codigo for p in r.get("data", [])):
+        existente = next((p for p in r.get("data", []) if p.get("code") == codigo), None) if estado == 200 else None
+        if existente:
             omitidos += 1
+            completados += completar_maximo(api, existente["id"], minimo)
             continue
         estado, p = api.call("POST", "products", {"code": codigo, "name": nombre, "category_id": ids[cat], "unit": unidad, "price": precio})
         if estado != 201:
@@ -175,7 +193,7 @@ def main():
         creados += 1
         pid = p["id"]
         letra = "ABCDEFG"[CATEGORIAS.index(cat) % 7]
-        estado, r = api.call("POST", "inventory", {"product_id": pid, "quantity": 0, "minimum_stock": minimo, "location": f"Estante {letra}-{pid % 6 + 1}"})
+        estado, r = api.call("POST", "inventory", {"product_id": pid, "quantity": 0, "minimum_stock": minimo, "maximum_stock": maximo_para(minimo), "location": f"Estante {letra}-{pid % 6 + 1}"})
         if estado != 201:
             print(f"  ! {codigo}: inventario no registrado ({estado}) {r.get('message', '')}")
             continue
@@ -191,7 +209,7 @@ def main():
                 print(f"  ! {codigo}: venta no registrada ({estado}) {r.get('message', '')}")
         print(f"  + {codigo} {nombre} (stock {final})")
 
-    print(f"Productos creados: {creados}; ya existian: {omitidos}.")
+    print(f"Productos creados: {creados}; ya existian: {omitidos}; maximos asignados a existentes: {completados}.")
 
     if a.ocultar_carga:
         cat = ids.get("Pruebas de carga")

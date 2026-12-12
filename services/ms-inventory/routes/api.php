@@ -18,6 +18,8 @@ Route::post('/inventory', [InventoryController::class, 'store']);
 
 Route::get('/inventory/low-stock', [InventoryController::class, 'lowStock']);
 
+Route::get('/inventory/replenishment', [InventoryController::class, 'replenishment']);
+
 Route::post('/inventory/check-availability', [
     InventoryController::class,
     'checkAvailability'

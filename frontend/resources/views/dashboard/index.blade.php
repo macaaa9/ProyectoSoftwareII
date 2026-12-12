@@ -186,6 +186,9 @@
                         <h2 class="card__title" id="t-alertas">Alertas de inventario</h2>
                         <p class="card__sub">Ordenadas por prioridad</p>
                     </div>
+                    @if ($alertas > 0)
+                        <a class="link" href="{{ route('reposicion.index') }}">Ver qué reponer <x-icon name="arrow-right" :size="16" /></a>
+                    @endif
                 </div>
                 <div class="card__body">
 

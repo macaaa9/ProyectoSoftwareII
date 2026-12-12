@@ -47,8 +47,9 @@
             <p>Opcional. Si indicas el stock inicial, el producto queda registrado en inventario y aparece en Existencias y en el Kardex.</p>
             <div class="fgrid">
                 <x-campo nombre="stock_inicial" etiqueta="Stock inicial" tipo="number" min="0" step="1" placeholder="Ej. 50" />
-                <x-campo nombre="stock_minimo" etiqueta="Stock mínimo" tipo="number" min="0" step="1" placeholder="Ej. 10" ayuda="Por debajo de este valor el producto se marca como stock bajo." />
-                <div class="span-2">
+                <x-campo nombre="stock_minimo" etiqueta="Stock mínimo" tipo="number" min="0" step="1" placeholder="Ej. 10" ayuda="En este valor o por debajo, el producto se marca como stock bajo." />
+                <x-campo nombre="stock_maximo" etiqueta="Stock máximo" tipo="number" min="1" step="1" placeholder="Ej. 100" ayuda="Debe ser mayor que el mínimo. Se usa para sugerir cuánto reponer." />
+                <div>
                     <x-campo nombre="ubicacion" etiqueta="Ubicación en bodega" maxlength="255" placeholder="Ej. Estante A-3" />
                 </div>
             </div>

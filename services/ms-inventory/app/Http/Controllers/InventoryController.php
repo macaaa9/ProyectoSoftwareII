@@ -8,6 +8,8 @@ use App\Models\StockMovement;
 use App\Services\EventPublisher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class InventoryController extends Controller
 {
@@ -21,13 +23,17 @@ class InventoryController extends Controller
         'adjustment' => 'ajuste',
     ];
 
-    private function estadoStock(InventoryItem $item): string
-    {
-        if ($item->quantity <= 0) {
-            return 'agotado';
-        }
+    // Mínimo que asigna la base de datos cuando no se indica uno
+    private const MINIMO_POR_DEFECTO = 5;
 
-        return $item->quantity <= $item->minimum_stock ? 'stock_bajo' : 'disponible';
+    // El máximo es opcional, pero si existe debe superar al mínimo (RF16)
+    private function validarMaximo(?int $maximo, int $minimo): void
+    {
+        if ($maximo !== null && $maximo <= $minimo) {
+            throw ValidationException::withMessages([
+                'maximum_stock' => "El stock máximo debe ser mayor que el mínimo ($minimo).",
+            ]);
+        }
     }
 
     // Evento asíncrono: saldo actual de un producto (lo consume ms-reportes)
@@ -37,14 +43,29 @@ class InventoryController extends Controller
             'producto_id' => $item->product_id,
             'bodega_id' => config('services.rabbitmq.bodega_id'),
             'cantidad' => $item->quantity,
-            'estado' => $this->estadoStock($item),
+            'estado' => $item->status,
         ]);
     }
 
-    // Consultar todo el inventario
-    public function index()
+    // Consultar el inventario. Filtros opcionales: ?status=agotado y ?product_ids=1,2,3
+    public function index(Request $request)
     {
-        $inventory = InventoryItem::orderBy('id', 'desc')->get();
+        $request->validate([
+            'status' => ['nullable', Rule::in(InventoryItem::ESTADOS)],
+            'product_ids' => ['nullable', 'string', 'regex:/^\d+(,\d+)*$/'],
+        ]);
+
+        $query = InventoryItem::query();
+
+        if ($status = $request->query('status')) {
+            $query->conEstado($status);
+        }
+
+        if ($ids = $request->query('product_ids')) {
+            $query->whereIn('product_id', explode(',', $ids));
+        }
+
+        $inventory = $query->orderBy('id', 'desc')->get();
 
         return response()->json([
             'success' => true,
@@ -78,12 +99,16 @@ class InventoryController extends Controller
             'sku' => 'nullable|string|max:255|unique:inventory_items,sku',
             'quantity' => 'required|integer|min:0',
             'minimum_stock' => 'nullable|integer|min:0',
+            'maximum_stock' => 'nullable|integer|min:1',
             'location' => 'nullable|string|max:255',
         ]);
 
-        $item = InventoryItem::create($validated);
+        $validated['minimum_stock'] ??= self::MINIMO_POR_DEFECTO;
+        $this->validarMaximo(isset($validated['maximum_stock']) ? (int) $validated['maximum_stock'] : null, (int) $validated['minimum_stock']);
 
-        $this->publicarEstado($item->fresh());
+        $item = InventoryItem::create($validated)->fresh();
+
+        $this->publicarEstado($item);
 
         return response()->json([
             'success' => true,
@@ -107,10 +132,15 @@ class InventoryController extends Controller
         $validated = $request->validate([
             'sku' => 'sometimes|nullable|string|max:255|unique:inventory_items,sku,' . $item->id,
             'minimum_stock' => 'sometimes|integer|min:0',
+            'maximum_stock' => 'sometimes|nullable|integer|min:1',
             'location' => 'sometimes|nullable|string|max:255',
         ]);
 
-        $item->update($validated);
+        // Se valida el resultado final: puede cambiar solo uno de los dos valores
+        $item->fill($validated);
+        $this->validarMaximo($item->maximum_stock, $item->minimum_stock);
+
+        $item->save();
 
         // El mínimo puede cambiar el estado (disponible / stock_bajo)
         $this->publicarEstado($item->fresh());
@@ -125,15 +155,33 @@ class InventoryController extends Controller
     // Consultar productos con stock bajo
     public function lowStock()
     {
-        $items = InventoryItem::whereColumn(
-            'quantity',
-            '<=',
-            'minimum_stock'
-        )->get();
+        $items = InventoryItem::porReponer()->get();
 
         return response()->json([
             'success' => true,
             'data' => $items
+        ]);
+    }
+
+    // Productos en amarillo o rojo con su cantidad sugerida (RF20). Primero los agotados y luego los más escasos.
+    public function replenishment()
+    {
+        $items = InventoryItem::porReponer()
+            ->orderByRaw('CASE WHEN quantity <= 0 THEN 0 ELSE 1 END')
+            ->orderByRaw('quantity * 1.0 / NULLIF(minimum_stock, 0)')
+            ->orderBy('product_id')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'summary' => [
+                'products' => $items->count(),
+                'out_of_stock' => $items->where('status', InventoryItem::AGOTADO)->count(),
+                'low_stock' => $items->where('status', InventoryItem::STOCK_BAJO)->count(),
+                'without_maximum' => $items->whereNull('maximum_stock')->count(),
+                'suggested_units' => (int) $items->sum('suggested_quantity'),
+            ],
+            'data' => $items,
         ]);
     }
 
@@ -251,7 +299,7 @@ class InventoryController extends Controller
                         : $movement->quantity,
                     'cantidad_anterior' => $movement->previous_stock,
                     'cantidad_nueva' => $movement->new_stock,
-                    'estado' => $this->estadoStock($fresco),
+                    'estado' => $fresco->status,
                     'motivo' => $movement->description,
                     'referencia' => $movement->reference_id ? 'REF-'.$movement->reference_id : null,
                     'usuario_id' => is_numeric($usuarioId) ? (int) $usuarioId : null,

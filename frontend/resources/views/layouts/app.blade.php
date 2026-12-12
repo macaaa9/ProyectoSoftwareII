@@ -16,6 +16,7 @@
         ],
         'Inventario' => [
             ['ruta' => 'reportes.existencias', 'activo' => 'reportes.existencias', 'texto' => 'Existencias', 'icono' => 'warehouse'],
+            ['ruta' => 'reposicion.index', 'activo' => 'reposicion.*', 'texto' => 'Reposición', 'icono' => 'refresh'],
             ['ruta' => 'reportes.auditoria', 'activo' => 'reportes.auditoria', 'texto' => 'Kardex (auditoría)', 'icono' => 'clipboard'],
         ],
     ];
