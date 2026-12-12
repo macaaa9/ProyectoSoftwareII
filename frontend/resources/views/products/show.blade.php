@@ -16,8 +16,9 @@
     $sugerido = $inventario['suggested_quantity'] ?? null;
     $estadoStock = $inventario['status'] ?? null;
     $nivel = ['agotado' => 'crit', 'stock_bajo' => 'warn', 'disponible' => 'ok'][$estadoStock] ?? 'ok';
-    $tiposMov = ['entry' => 'Entrada', 'exit' => 'Salida', 'adjustment' => 'Ajuste'];
-    $nivelMov = ['entry' => 'ok', 'exit' => 'info', 'adjustment' => 'warn'];
+    $tiposMov = ['entry' => 'Entrada', 'exit' => 'Salida', 'adjustment' => 'Ajuste',
+        'purchase_receipt' => 'Recepción de compra', 'customer_return' => 'Devolución de cliente', 'supplier_return' => 'Devolución a proveedor'];
+    $nivelMov = ['entry' => 'ok', 'exit' => 'info', 'adjustment' => 'warn', 'purchase_receipt' => 'ok', 'customer_return' => 'ok', 'supplier_return' => 'crit'];
 @endphp
 
 <a class="back" href="{{ route('products.index') }}"><x-icon name="arrow-left" :size="16" /> Volver a productos</a>
@@ -70,7 +71,7 @@
             <div class="card__head">
                 <div>
                     <h2 class="card__title" id="t-mov">Últimos movimientos</h2>
-                    <p class="card__sub">Entradas, salidas y ajustes de este producto</p>
+                    <p class="card__sub">Entradas, salidas, ajustes y devoluciones de este producto</p>
                 </div>
                 <a class="link" href="{{ route('reportes.auditoria', ['producto' => $producto['id']]) }}">Ver en el Kardex <x-icon name="arrow-right" :size="16" /></a>
             </div>
@@ -78,11 +79,11 @@
                 @if (count($movimientos) > 0)
                     <ul class="mov">
                         @foreach ($movimientos as $m)
-                            @php $tipo = $m['type'] ?? ''; @endphp
+                            @php $tipo = $m['concept'] ?? $m['type'] ?? ''; @endphp
                             <li>
                                 <div>
                                     <span class="badge badge--{{ $nivelMov[$tipo] ?? 'neutral' }}">{{ $tiposMov[$tipo] ?? $tipo }}</span>
-                                    <small>{{ substr(str_replace('T', ' ', $m['created_at'] ?? ''), 0, 16) }}@if (! empty($m['description'])) · {{ $m['description'] }}@endif</small>
+                                    <small>{{ substr(str_replace('T', ' ', $m['created_at'] ?? ''), 0, 16) }}@if (! empty($m['description'])) · {{ $m['description'] }}@endif @if (! empty($m['reference'])) · {{ $m['reference'] }}@endif</small>
                                 </div>
                                 <b>{{ $m['previous_stock'] ?? '-' }} → {{ $m['new_stock'] ?? '-' }}</b>
                             </li>
@@ -130,9 +131,10 @@
                     <form method="POST" action="{{ route('products.stock', $producto['id']) }}" class="form">
                         @csrf
                         <x-errores-generales />
-                        <x-seleccion nombre="type" etiqueta="Tipo de movimiento" :opciones="['entry' => 'Entrada (suma unidades)', 'exit' => 'Salida (resta unidades)', 'adjustment' => 'Ajuste (fija el stock final)']" valor="entry" :requerido="true" />
+                        <x-seleccion nombre="type" etiqueta="Tipo de movimiento" :opciones="['entry' => 'Entrada (suma unidades)', 'exit' => 'Salida (resta unidades)', 'customer_return' => 'Devolución de cliente (suma unidades)', 'adjustment' => 'Ajuste (fija el stock final)']" valor="entry" :requerido="true" />
                         <x-campo nombre="quantity" etiqueta="Cantidad" tipo="number" min="1" step="1" :requerido="true" placeholder="Ej. 20" ayuda="En un ajuste, la cantidad es el stock final que debe quedar." />
-                        <x-campo nombre="description" etiqueta="Motivo" maxlength="255" placeholder="Ej. Compra a proveedor, conteo físico…" />
+                        <x-campo nombre="description" etiqueta="Motivo" maxlength="255" placeholder="Ej. Compra a proveedor, conteo físico…" ayuda="Obligatorio en una devolución." />
+                        <x-campo nombre="reference" etiqueta="Referencia" maxlength="100" placeholder="Ej. Factura 1024" ayuda="Opcional: número de factura o documento." />
                         <button type="submit" class="btn btn--primary" style="width: 100%"><x-icon name="arrow-up-down" :size="18" /> Registrar movimiento</button>
                     </form>
                 </div>

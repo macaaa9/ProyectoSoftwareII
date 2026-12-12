@@ -288,21 +288,23 @@ class ProductController extends Controller
     }
 
     /**
-     * Entrada, salida o ajuste de stock. En un ajuste la cantidad es el stock final.
+     * Entrada, salida, ajuste o devolucion de cliente. En un ajuste la cantidad es el stock final.
      * El gateway envia el usuario del JWT, que queda registrado en el kardex.
      */
     public function moveStock(int $id, Request $request, ApiService $api)
     {
         $request->validate([
-            'type' => ['required', 'in:entry,exit,adjustment'],
+            'type' => ['required', 'in:entry,exit,adjustment,customer_return'],
             'quantity' => ['required', 'integer', 'min:1'],
-            'description' => ['nullable', 'string', 'max:255'],
-        ], $this->mensajes());
+            'description' => ['nullable', 'required_if:type,customer_return', 'string', 'max:255'],
+            'reference' => ['nullable', 'string', 'max:100'],
+        ], ['description.required_if' => 'Indica el motivo de la devolución.'] + $this->mensajes());
 
         $datos = array_filter([
             'type' => $request->input('type'),
             'quantity' => (int) $request->input('quantity'),
             'description' => trim((string) $request->input('description')),
+            'reference' => trim((string) $request->input('reference')),
         ], fn ($v) => $v !== null && $v !== '');
 
         try {

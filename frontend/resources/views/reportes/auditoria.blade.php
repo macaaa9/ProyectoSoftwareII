@@ -6,8 +6,8 @@
 @section('content')
 
 @php
-    $tipos = ['ENTRADA' => 'Entrada', 'SALIDA' => 'Salida', 'AJUSTE' => 'Ajuste', 'RECEPCION_MERCANCIA' => 'Recepción de mercancía', 'DEVOLUCION_PROVEEDOR' => 'Devolución a proveedor'];
-    $nivelTipo = ['ENTRADA' => 'ok', 'RECEPCION_MERCANCIA' => 'ok', 'SALIDA' => 'info', 'AJUSTE' => 'warn', 'DEVOLUCION_PROVEEDOR' => 'crit'];
+    $tipos = ['ENTRADA' => 'Entrada', 'SALIDA' => 'Salida', 'AJUSTE' => 'Ajuste', 'RECEPCION_MERCANCIA' => 'Recepción de mercancía', 'DEVOLUCION_CLIENTE' => 'Devolución de cliente', 'DEVOLUCION_PROVEEDOR' => 'Devolución a proveedor'];
+    $nivelTipo = ['ENTRADA' => 'ok', 'RECEPCION_MERCANCIA' => 'ok', 'DEVOLUCION_CLIENTE' => 'ok', 'SALIDA' => 'info', 'AJUSTE' => 'warn', 'DEVOLUCION_PROVEEDOR' => 'crit'];
     $hayFiltros = ! empty($filtros['producto']) || ! empty($filtros['tipo']);
 @endphp
 
@@ -70,7 +70,7 @@
                             @foreach ($filas as $f)
                                 @php
                                     $momento = explode(' ', str_replace(['T', 'Z'], [' ', ''], $f['fecha_hora'] ?? '-'), 2);
-                                    $op = $f['tipo_operacion'] ?? '';
+                                    $op = preg_replace('/^MOVIMIENTO_/', '', $f['tipo_operacion'] ?? '');
                                 @endphp
                                 <tr>
                                     <td>

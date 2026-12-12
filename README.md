@@ -264,6 +264,8 @@ Aplicación Laravel + Bootstrap (`frontend/`) que consume **solo el API Gateway*
 | Productos | Listado con búsqueda por nombre o código (`/products?q=`), semáforo de stock y cantidad a reponer, con filtro por estado (`/inventory?status=`) | RF01, RF12, RF15, RF18 |
 | Reposición | Agotados o con stock bajo y cantidad sugerida: stock máximo − stock actual (`/inventory/replenishment`) | RF16, RF17, RF20 |
 | Existencias | Stock por producto y bodega, filtro por estado (`/reportes/existencias`) | RF04, RF05 |
+| Órdenes de compra | Crear (también con lo sugerido en Reposición), enviar, recibir mercancía completa o por partes y devolver al proveedor (`/purchase-orders`) | RF06, RF13 |
+| Proveedores | Listado y alta (`/suppliers`) | RF03 |
 | Kardex | Quién, cuándo y qué movimiento se hizo (`/auditoria`) | RF10 |
 
 Si el token expira, el frontend cierra la sesión y vuelve al login.
@@ -281,7 +283,7 @@ El script usa Docker para compilar los estilos (Node) y servir la aplicación (P
 Con el rol **Administrator** el frontend permite gestionar, sin usar `curl`:
 
 - **Productos**: crear (con stock inicial opcional), editar, desactivar/reactivar y ver la ficha con su saldo y últimos movimientos.
-- **Inventario por producto**: registrar entradas, salidas y ajustes (queda el usuario en el Kardex) y definir el stock mínimo y el máximo.
+- **Inventario por producto**: registrar entradas, salidas, ajustes y devoluciones de clientes (queda el usuario en el Kardex) y definir el stock mínimo y el máximo.
 - **Categorías**: crear, editar y asignar categoría padre.
 - **Usuarios**: crear administradores/vendedores, cambiar nombre, correo, rol o contraseña, y eliminar (no a uno mismo).
 
@@ -326,6 +328,16 @@ curl -s "${H[@]}" -X POST $G/inventory/1/movements -d '{"type":"exit","quantity"
 curl -s "${H[@]}" "$G/reportes/existencias?producto=1"   # cantidad 5, estado stock_bajo
 curl -s "${H[@]}" "$G/auditoria?producto=1"              # MOVIMIENTO_SALIDA, 50 → 5
 ```
+
+### Recepciones y devoluciones
+
+| Operación | Ruta | Efecto en el stock | Quién |
+|---|---|---|---|
+| Recibir mercancía de una orden enviada | `POST /api/purchase-orders/{id}/receipts` | Suma | Administrator |
+| Devolver al proveedor (hasta lo recibido menos lo ya devuelto) | `POST /api/purchase-orders/{id}/returns` | Resta | Administrator |
+| Devolución de un cliente (motivo obligatorio) | `POST /api/inventory/{id}/movements` con `"type":"customer_return"` | Suma | Cualquier rol |
+
+ms-purchase guarda la operación como pendiente y la confirma con ms-inventory (`POST /inventory/operations`), que la aplica completa o no la aplica. Si ms-inventory no responde, queda pendiente y se reintenta con `POST /api/purchase-orders/{id}/confirm-pending`; el `operation_id` evita mover el stock dos veces. Cada movimiento llega al Kardex con su motivo, referencia (`OC-n`) y usuario, y las devoluciones a proveedor no cuentan como ventas en la rotación.
 
 ## Pruebas
 

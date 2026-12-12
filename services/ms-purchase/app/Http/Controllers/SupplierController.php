@@ -40,7 +40,7 @@ class SupplierController extends Controller
             'tax_id' => ['required', 'string', 'max:30', 'unique:suppliers,tax_id'],
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
-        ]);
+        ], ['tax_id.unique' => 'Ya existe un proveedor con ese NIT.']);
 
         return response()->json(Supplier::create($data), 201);
     }

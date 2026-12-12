@@ -25,6 +25,9 @@ Route::post('/inventory/check-availability', [
     'checkAvailability'
 ]);
 
+// Recepciones de compra y devoluciones a proveedor, pedidas por ms-purchase
+Route::post('/inventory/operations', [InventoryController::class, 'applyOperation']);
+
 Route::get('/inventory/{productId}', [
     InventoryController::class,
     'show'

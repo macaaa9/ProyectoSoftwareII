@@ -12,7 +12,7 @@ class StockMovementController extends Controller
         $movements = StockMovement::orderBy(
             'created_at',
             'desc'
-        )->paginate(20);
+        )->orderByDesc('id')->paginate(20);
 
         return response()->json([
             'success' => true,
@@ -42,7 +42,7 @@ class StockMovementController extends Controller
         $movements = StockMovement::where(
             'product_id',
             $productId
-        )->orderBy('created_at', 'desc')->paginate(20);
+        )->orderBy('created_at', 'desc')->orderByDesc('id')->paginate(20);
 
         return response()->json([
             'success' => true,
