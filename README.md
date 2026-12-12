@@ -284,7 +284,7 @@ Con el rol **Administrator** el frontend permite gestionar, sin usar `curl`:
 - **Categorías**: crear, editar y asignar categoría padre.
 - **Usuarios**: crear administradores/vendedores, cambiar nombre, correo, rol o contraseña, y eliminar (no a uno mismo).
 
-El rol **Seller** puede consultar el catálogo y registrar movimientos de stock; no ve las acciones de administración.
+El rol **Seller** puede consultar el catálogo y registrar movimientos de stock; no ve las acciones de administración y el gateway se las rechaza con 403.
 Para cargar un catálogo realista de demostración: `python3 scripts/sembrar-catalogo-demo.py --gateway "$(minikube service gateway -n papiers --url)"`.
 
 ## Autenticación y autorización
@@ -296,7 +296,10 @@ El API Gateway valida el JWT de **todas** las peticiones antes de reenviarlas (`
 | `POST /api/auth/login` | nada (emite el token) |
 | `/api/reportes/health`, `/api/auditoria/health`, `/docs`, `/openapi.yaml` | nada (salud y documentación) |
 | `/api/users`, `/api/roles` | token con rol **Administrator** (otro rol → 403) |
-| Todas las demás | token válido de cualquier rol |
+| Crear, editar o borrar productos, categorías, proveedores, órdenes de compra, altas y parámetros de inventario, y notificaciones | token con rol **Administrator** (otro rol → 403) |
+| Consultas (`GET`), `POST /api/inventory/{id}/movements`, `POST /api/inventory/check-availability` y `PATCH /api/notifications/{id}/read` | token válido de cualquier rol |
+
+Se comprueba con `bash scripts/probar-jwt.sh` y con `php artisan test` en `gateway/`.
 
 Sin token, o con un token inválido o expirado, el gateway responde **401** y la petición no llega al microservicio.
 El token lo firma ms-identity (HS256) y el gateway lo verifica con el mismo `JWT_SECRET` (Secret `laravel-secretos` en Kubernetes).

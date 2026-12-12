@@ -49,70 +49,63 @@ Route::middleware('jwt')->group(function () {
 
 
     // ======================================
-    // PRODUCTS
+    // CONSULTAS: cualquier usuario autenticado
     // ======================================
 
     Route::get('/products', [ProxyController::class, 'getProducts']);
-    Route::post('/products', [ProxyController::class, 'createProduct']);
     Route::get('/products/{id}', [ProxyController::class, 'showProduct']);
-    Route::put('/products/{id}', [ProxyController::class, 'updateProduct']);
-    Route::patch('/products/{id}', [ProxyController::class, 'updateProduct']);
-    Route::delete('/products/{id}', [ProxyController::class, 'deleteProduct']);
-
-
-    // ======================================
-    // PURCHASE
-    // ======================================
-
-    Route::any(
-        '/suppliers/{any?}',
-        [ProxyController::class, 'purchase']
-    )->where('any', '.*');
-
-    Route::any(
-        '/purchase-orders/{any?}',
-        [ProxyController::class, 'purchase']
-    )->where('any', '.*');
-
-
-    // ======================================
-    // INVENTORY
-    // ======================================
-
-    Route::any(
-        '/inventory/{any?}',
-        [ProxyController::class, 'inventory']
-    )->where('any', '.*');
-
-    Route::any(
-        '/movements/{any?}',
-        [ProxyController::class, 'inventory']
-    )->where('any', '.*');
-
-    Route::get(
-        '/products/{id}/movements',
-        [ProxyController::class, 'inventory']
-    );
-
-
-    // ======================================
-    // NOTIFICATIONS
-    // ======================================
-
-    Route::any(
-        '/notifications/{any?}',
-        [ProxyController::class, 'notifications']
-    )->where('any', '.*');
-
-
-    // ======================================
-    // CATEGORIES
-    // ======================================
+    Route::get('/products/{id}/movements', [ProxyController::class, 'inventory']);
 
     Route::get('/categories', [ProxyController::class, 'getCategories']);
-    Route::post('/categories', [ProxyController::class, 'createCategory']);
-    Route::put('/categories/{id}', [ProxyController::class, 'updateCategory']);
-    Route::patch('/categories/{id}', [ProxyController::class, 'updateCategory']);
+
+    Route::get('/suppliers/{any?}', [ProxyController::class, 'purchase'])->where('any', '.*');
+    Route::get('/purchase-orders/{any?}', [ProxyController::class, 'purchase'])->where('any', '.*');
+
+    Route::get('/inventory/{any?}', [ProxyController::class, 'inventory'])->where('any', '.*');
+    Route::get('/movements/{any?}', [ProxyController::class, 'inventory'])->where('any', '.*');
+
+    // Es una consulta, aunque use POST para enviar la lista de productos
+    Route::post('/inventory/check-availability', [ProxyController::class, 'inventory']);
+
+    Route::get('/notifications/{any?}', [ProxyController::class, 'notifications'])->where('any', '.*');
+
+
+    // ======================================
+    // OPERACION DIARIA: cualquier usuario autenticado
+    // El rol Seller registra movimientos de stock (RF04) y marca avisos como leidos
+    // ======================================
+
+    Route::post('/inventory/{productId}/movements', [ProxyController::class, 'inventory']);
+    Route::patch('/notifications/{id}/read', [ProxyController::class, 'notifications']);
+
+
+    // ======================================
+    // ADMINISTRACION: solo el rol Administrator (RF07); los demas roles reciben 403
+    // Va despues de las rutas anteriores: Laravel usa la primera que coincide
+    // ======================================
+
+    Route::middleware('jwt:Administrator')->group(function () {
+
+        Route::post('/products', [ProxyController::class, 'createProduct']);
+        Route::put('/products/{id}', [ProxyController::class, 'updateProduct']);
+        Route::patch('/products/{id}', [ProxyController::class, 'updateProduct']);
+        Route::delete('/products/{id}', [ProxyController::class, 'deleteProduct']);
+
+        Route::post('/categories', [ProxyController::class, 'createCategory']);
+        Route::put('/categories/{id}', [ProxyController::class, 'updateCategory']);
+        Route::patch('/categories/{id}', [ProxyController::class, 'updateCategory']);
+
+        $escritura = ['POST', 'PUT', 'PATCH', 'DELETE'];
+
+        Route::match($escritura, '/suppliers/{any?}', [ProxyController::class, 'purchase'])->where('any', '.*');
+        Route::match($escritura, '/purchase-orders/{any?}', [ProxyController::class, 'purchase'])->where('any', '.*');
+
+        // Alta en inventario y parametros (stock minimo, ubicacion)
+        Route::match($escritura, '/inventory/{any?}', [ProxyController::class, 'inventory'])->where('any', '.*');
+
+        Route::match($escritura, '/notifications/{any?}', [ProxyController::class, 'notifications'])->where('any', '.*');
+
+    });
 
 
     // ======================================
