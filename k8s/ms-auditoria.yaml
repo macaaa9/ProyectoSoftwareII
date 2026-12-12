@@ -16,7 +16,8 @@ data:
   CONSUL_URL: http://consul:8500
   APP_TZ: America/Bogota
   LOG_LEVEL: INFO
-  AUTO_CREATE_TABLES: "true"
+  # La tabla la crea sql/schema.sql: el usuario de la app no puede crear, modificar ni borrar (RNF18)
+  AUTO_CREATE_TABLES: "false"
 ---
 apiVersion: v1
 kind: Secret

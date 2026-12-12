@@ -32,7 +32,8 @@ data:
     GRANT ALL ON papiers_inventory.* TO 'inventory'@'%';
     GRANT ALL ON papiers_purchase.* TO 'purchase'@'%';
     GRANT ALL ON papiers_notifications.* TO 'notifications'@'%';
-    GRANT ALL ON db_auditoria.* TO 'auditoria'@'%';
+    -- db_auditoria: la tabla, los triggers y el permiso (solo INSERT y SELECT) los crea
+    -- services/ms-auditoria/sql/schema.sql, que aplica scripts/k8s-desplegar.sh (RNF18)
     GRANT ALL ON db_reportes.* TO 'reportes'@'%';
     FLUSH PRIVILEGES;
 ---
