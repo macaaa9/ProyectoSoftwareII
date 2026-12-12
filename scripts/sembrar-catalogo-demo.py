@@ -233,7 +233,7 @@ def main():
     for _ in range(12):
         time.sleep(3)
         estado, r = api.call("GET", "reportes/existencias?por_pagina=1")
-        total = r.get("total", 0) if estado == 200 else 0
+        total = r.get("paginacion", {}).get("total", 0) if estado == 200 else 0
         if total >= esperado:
             break
     if total >= esperado:
