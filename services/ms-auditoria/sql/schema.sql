@@ -1,5 +1,6 @@
--- db_auditoria · ejecutar con un usuario administrador (root) una sola vez.
+-- db_auditoria · ejecutar con un usuario administrador (root). Es idempotente: no borra datos.
 -- En docker-compose se monta en /docker-entrypoint-initdb.d y MySQL lo ejecuta al crear el volumen.
+-- En Kubernetes lo aplica scripts/k8s-desplegar.sh sobre el pod mysql-0.
 -- ⚠️ Cambia la contraseña antes de usarlo fuera de desarrollo (y que coincida con el Secret DB_PASSWORD).
 
 CREATE DATABASE IF NOT EXISTS db_auditoria CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -38,5 +39,7 @@ CREATE TRIGGER trg_auditoria_sin_delete BEFORE DELETE ON registros_auditoria
 
 -- Usuario de la aplicación: SOLO INSERT y SELECT (diapositiva 9)
 CREATE USER IF NOT EXISTS 'auditoria'@'%' IDENTIFIED BY 'auditoria_pass';
+-- Retira los permisos totales que daban las versiones anteriores de k8s/infra-dev.yaml
+REVOKE IF EXISTS ALL PRIVILEGES ON db_auditoria.* FROM 'auditoria'@'%';
 GRANT SELECT, INSERT ON db_auditoria.registros_auditoria TO 'auditoria'@'%';
 FLUSH PRIVILEGES;

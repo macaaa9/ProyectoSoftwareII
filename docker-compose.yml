@@ -179,6 +179,8 @@ services:
     volumes:
       - ./services/ms-identity:/var/www
     environment:
+      APP_KEY: "${APP_KEY:?Falta el archivo .env. Ver README, Puesta en marcha}"
+      JWT_SECRET: "${JWT_SECRET:?Falta el archivo .env. Ver README, Puesta en marcha}"
       DB_CONNECTION: mysql
       DB_HOST: mysql-identity
       DB_PORT: "3306"
@@ -201,6 +203,7 @@ services:
     volumes:
       - ./services/ms-catalog:/var/www
     environment:
+      APP_KEY: "${APP_KEY:?Falta el archivo .env. Ver README, Puesta en marcha}"
       DB_CONNECTION: mysql
       DB_HOST: mysql-catalog
       DB_PORT: "3306"
@@ -230,6 +233,7 @@ services:
     volumes:
       - ./services/ms-inventory:/var/www
     environment:
+      APP_KEY: "${APP_KEY:?Falta el archivo .env. Ver README, Puesta en marcha}"
       DB_CONNECTION: mysql
       DB_HOST: mysql-inventory
       DB_PORT: "3306"
@@ -262,6 +266,7 @@ services:
     volumes:
       - ./services/ms-purchase:/var/www
     environment:
+      APP_KEY: "${APP_KEY:?Falta el archivo .env. Ver README, Puesta en marcha}"
       DB_CONNECTION: mysql
       DB_HOST: mysql-purchase
       DB_PORT: "3306"
@@ -304,6 +309,7 @@ services:
     volumes:
       - ./services/ms-notifications:/var/www
     environment:
+      APP_KEY: "${APP_KEY:?Falta el archivo .env. Ver README, Puesta en marcha}"
       DB_CONNECTION: mysql
       DB_HOST: mysql-notifications
       DB_PORT: "3306"
@@ -487,6 +493,11 @@ services:
     volumes:
       - ./gateway:/var/www
     environment:
+      APP_KEY: "${APP_KEY:?Falta el archivo .env. Ver README, Puesta en marcha}"
+      JWT_SECRET: "${JWT_SECRET:?Falta el archivo .env. Ver README, Puesta en marcha}"
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+
       IDENTITY_URL: http://identity:8000
       CATALOG_URL: http://catalog:8000
       INVENTORY_URL: http://inventory:8000

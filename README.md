@@ -77,22 +77,25 @@ que no se pueden procesar a una cola de errores (DLQ).
 git clone https://github.com/macaaa9/ProyectoSoftwareII.git
 cd ProyectoSoftwareII
 
-# 1. Construir y levantar todo
+# 1. Solo la primera vez: claves locales en .env (en Windows, desde Git Bash)
+printf 'JWT_SECRET=%s\nAPP_KEY=base64:%s\n' "$(openssl rand -hex 32)" "$(openssl rand -base64 32)" > .env
+
+# 2. Construir y levantar todo
 docker compose up -d --build
 
-# 2. Solo la primera vez: dependencias de los servicios Laravel
+# 3. Solo la primera vez: dependencias de los servicios Laravel
 for s in identity catalog inventory notifications purchase gateway; do
   docker compose run --rm --no-deps $s composer install --no-interaction
 done
 docker compose restart identity catalog inventory notifications purchase gateway
 
-# 3. Solo la primera vez: tablas y usuario administrador
+# 4. Solo la primera vez: tablas y usuario administrador
 for s in identity catalog inventory notifications purchase; do
   docker compose exec $s php artisan migrate --force
 done
 docker compose exec identity php artisan db:seed
 
-# 4. Comprobar
+# 5. Comprobar
 curl http://localhost:8000/api/reportes/health
 curl http://localhost:8000/api/auditoria/health
 ```
@@ -175,10 +178,15 @@ docker build -t papiers/ms-reportes:1.0   services/ms-reportes
 kubectl apply -f k8s/00-namespace.yaml
 kubectl apply -f k8s/
 
-# 3. Esperar a que todo esté listo
+# 3. Bitácora inalterable: tabla, triggers y permisos de solo INSERT y SELECT
+kubectl -n papiers rollout status statefulset/mysql
+kubectl -n papiers exec -i mysql-0 -- sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -h127.0.0.1 -uroot' \
+  < services/ms-auditoria/sql/schema.sql
+
+# 4. Esperar a que todo esté listo
 kubectl -n papiers get pods -w            # todos en Running y READY 1/1
 
-# 4. Solo la primera vez: tablas y usuario administrador
+# 5. Solo la primera vez: tablas y usuario administrador
 kubectl -n papiers exec deploy/identity      -- php artisan migrate --force
 kubectl -n papiers exec deploy/catalog       -- php artisan migrate --force
 kubectl -n papiers exec deploy/inventory     -- php artisan migrate --force
@@ -187,7 +195,8 @@ kubectl -n papiers exec deploy/notifications -- php artisan migrate --force
 kubectl -n papiers exec deploy/identity      -- php artisan db:seed --force
 ```
 
-Las tablas de ms-auditoria y ms-reportes se crean solas al arrancar (`AUTO_CREATE_TABLES=true`).
+Las tablas de ms-reportes se crean solas al arrancar (`AUTO_CREATE_TABLES=true`). La de ms-auditoria la crea `schema.sql`:
+el usuario de la aplicación solo puede insertar y consultar, y unos triggers rechazan cualquier `UPDATE` o `DELETE` (RNF18).
 
 ### Acceso
 

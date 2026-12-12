@@ -62,6 +62,11 @@ kubectl -n "$NS" rollout status statefulset/mysql --timeout=300s
 kubectl -n "$NS" rollout status statefulset/mysql-purchase --timeout=300s
 kubectl -n "$NS" rollout status deployment/rabbitmq --timeout=300s
 
+# Bitacora inalterable (RNF18): tabla, triggers y permisos de solo INSERT y SELECT. Idempotente, no borra datos.
+paso "Esquema inmutable de ms-auditoria"
+kubectl -n "$NS" exec -i mysql-0 -- sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -h127.0.0.1 -uroot --default-character-set=utf8mb4' \
+  < services/ms-auditoria/sql/schema.sql
+
 # 4. Microservicios listos
 for d in gateway identity catalog inventory purchase notifications ms-auditoria ms-auditoria-worker ms-reportes ms-reportes-worker; do
   kubectl -n "$NS" rollout status "deployment/$d" --timeout=300s
