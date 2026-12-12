@@ -1,0 +1,175 @@
+@extends('layouts.app')
+
+@section('title', ($producto['name'] ?? 'Producto') . ' | Papiers')
+@section('seccion', 'Productos')
+
+@section('content')
+
+@php
+    $esAdmin = session('user.role') === 'Administrator';
+    $activo = (bool) ($producto['active'] ?? true);
+    $dinero = fn ($n) => number_format((float) $n, 0, ',', '.');
+
+    $cantidad = (int) ($inventario['quantity'] ?? 0);
+    $minimo = (int) ($inventario['minimum_stock'] ?? 0);
+    $estadoStock = ! $inventario ? null : ($cantidad <= 0 ? 'agotado' : ($cantidad <= $minimo ? 'stock_bajo' : 'disponible'));
+    $nivel = ['agotado' => 'crit', 'stock_bajo' => 'warn', 'disponible' => 'ok'][$estadoStock] ?? 'ok';
+    $etiqueta = ['agotado' => 'Agotado', 'stock_bajo' => 'Stock bajo', 'disponible' => 'Disponible'][$estadoStock] ?? '';
+    $tiposMov = ['entry' => 'Entrada', 'exit' => 'Salida', 'adjustment' => 'Ajuste'];
+    $nivelMov = ['entry' => 'ok', 'exit' => 'info', 'adjustment' => 'warn'];
+@endphp
+
+<a class="back" href="{{ route('products.index') }}"><x-icon name="arrow-left" :size="16" /> Volver a productos</a>
+
+<x-page-header :titulo="$producto['name'] ?? 'Producto'" :descripcion="'Código ' . ($producto['code'] ?? '-') . ($activo ? '' : ' · Producto inactivo')">
+    <x-slot:acciones>
+        @if ($esAdmin)
+            <a class="btn btn--ghost" href="{{ route('products.edit', $producto['id']) }}"><x-icon name="pencil" :size="17" /> Editar</a>
+            @if ($activo)
+                <form method="POST" action="{{ route('products.destroy', $producto['id']) }}"
+                      data-confirm-titulo="¿Desactivar producto?"
+                      data-confirm="«{{ $producto['name'] ?? 'El producto' }}» dejará de aparecer en el catálogo activo. Podrás reactivarlo después."
+                      data-confirm-boton="Desactivar">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn--ghost-danger"><x-icon name="power" :size="17" /> Desactivar</button>
+                </form>
+            @else
+                <form method="POST" action="{{ route('products.activate', $producto['id']) }}">
+                    @csrf
+                    <button type="submit" class="btn btn--primary"><x-icon name="power" :size="17" /> Reactivar</button>
+                </form>
+            @endif
+        @endif
+    </x-slot:acciones>
+</x-page-header>
+
+<div class="split">
+
+    {{-- Columna principal --}}
+    <div class="stack">
+
+        <section class="card" aria-labelledby="t-datos">
+            <div class="card__head">
+                <div><h2 class="card__title" id="t-datos">Datos del producto</h2></div>
+                <span class="badge badge--{{ $activo ? 'ok' : 'neutral' }}">{{ $activo ? 'Activo' : 'Inactivo' }}</span>
+            </div>
+            <div class="card__body">
+                <dl class="facts">
+                    <div><dt>Código</dt><dd><span class="code">{{ $producto['code'] ?? '-' }}</span></dd></div>
+                    <div><dt>Categoría</dt><dd>@if (! empty($producto['category']['name']))<span class="tag">{{ $producto['category']['name'] }}</span>@else - @endif</dd></div>
+                    <div><dt>Precio de venta</dt><dd>$ {{ $dinero($producto['price'] ?? 0) }}</dd></div>
+                    <div><dt>Unidad</dt><dd>{{ $producto['unit'] ?? '-' }}</dd></div>
+                    <div class="span-2"><dt>Descripción</dt><dd style="font-weight: 450">{{ ($producto['description'] ?? '') ?: 'Sin descripción.' }}</dd></div>
+                </dl>
+            </div>
+        </section>
+
+        <section class="card" aria-labelledby="t-mov">
+            <div class="card__head">
+                <div>
+                    <h2 class="card__title" id="t-mov">Últimos movimientos</h2>
+                    <p class="card__sub">Entradas, salidas y ajustes de este producto</p>
+                </div>
+                <a class="link" href="{{ route('reportes.auditoria', ['producto' => $producto['id']]) }}">Ver en el Kardex <x-icon name="arrow-right" :size="16" /></a>
+            </div>
+            <div class="card__body">
+                @if (count($movimientos) > 0)
+                    <ul class="mov">
+                        @foreach ($movimientos as $m)
+                            @php $tipo = $m['type'] ?? ''; @endphp
+                            <li>
+                                <div>
+                                    <span class="badge badge--{{ $nivelMov[$tipo] ?? 'neutral' }}">{{ $tiposMov[$tipo] ?? $tipo }}</span>
+                                    <small>{{ substr(str_replace('T', ' ', $m['created_at'] ?? ''), 0, 16) }}@if (! empty($m['description'])) · {{ $m['description'] }}@endif</small>
+                                </div>
+                                <b>{{ $m['previous_stock'] ?? '-' }} → {{ $m['new_stock'] ?? '-' }}</b>
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
+                    <x-estado compacto titulo="Sin movimientos" mensaje="Aún no se han registrado entradas, salidas ni ajustes." />
+                @endif
+            </div>
+        </section>
+
+    </div>
+
+    {{-- Columna lateral: inventario --}}
+    <div class="stack">
+
+        @if ($inventario)
+
+            <section class="card" aria-labelledby="t-stock">
+                <div class="card__head">
+                    <div>
+                        <h2 class="card__title" id="t-stock">Inventario</h2>
+                        <p class="card__sub">Saldo actual de ms-inventory</p>
+                    </div>
+                    <span class="badge badge--{{ $nivel }}">{{ $etiqueta }}</span>
+                </div>
+                <div class="card__body">
+                    <div class="stockbox stockbox--{{ $nivel }}">
+                        <strong>{{ $dinero($cantidad) }}</strong>
+                        <span>unidades · mínimo {{ $dinero($minimo) }}@if (! empty($inventario['location'])) · {{ $inventario['location'] }}@endif</span>
+                    </div>
+
+                    <form method="POST" action="{{ route('products.stock', $producto['id']) }}" class="form">
+                        @csrf
+                        <x-errores-generales />
+                        <x-seleccion nombre="type" etiqueta="Tipo de movimiento" :opciones="['entry' => 'Entrada (suma unidades)', 'exit' => 'Salida (resta unidades)', 'adjustment' => 'Ajuste (fija el stock final)']" valor="entry" :requerido="true" />
+                        <x-campo nombre="quantity" etiqueta="Cantidad" tipo="number" min="1" step="1" :requerido="true" placeholder="Ej. 20" ayuda="En un ajuste, la cantidad es el stock final que debe quedar." />
+                        <x-campo nombre="description" etiqueta="Motivo" maxlength="255" placeholder="Ej. Compra a proveedor, conteo físico…" />
+                        <button type="submit" class="btn btn--primary" style="width: 100%"><x-icon name="arrow-up-down" :size="18" /> Registrar movimiento</button>
+                    </form>
+                </div>
+            </section>
+
+            @if ($esAdmin)
+                <section class="card" aria-labelledby="t-param">
+                    <div class="card__head">
+                        <div>
+                            <h2 class="card__title" id="t-param">Parámetros de inventario</h2>
+                            <p class="card__sub">Define cuándo se considera stock bajo</p>
+                        </div>
+                    </div>
+                    <div class="card__body">
+                        <form method="POST" action="{{ route('products.inventory.update', $producto['id']) }}" class="form">
+                            @csrf
+                            @method('PUT')
+                            <x-campo nombre="minimum_stock" etiqueta="Stock mínimo" tipo="number" min="0" step="1" :valor="$minimo" :requerido="true" />
+                            <x-campo nombre="location" etiqueta="Ubicación en bodega" maxlength="255" :valor="$inventario['location'] ?? ''" placeholder="Ej. Estante A-3" />
+                            <button type="submit" class="btn btn--ghost" style="width: 100%"><x-icon name="save" :size="17" /> Guardar parámetros</button>
+                        </form>
+                    </div>
+                </section>
+            @endif
+
+        @else
+
+            <section class="card" aria-labelledby="t-alta">
+                <div class="card__head">
+                    <div>
+                        <h2 class="card__title" id="t-alta">Registrar en inventario</h2>
+                        <p class="card__sub">Este producto aún no tiene saldo de inventario</p>
+                    </div>
+                </div>
+                <div class="card__body">
+                    <form method="POST" action="{{ route('products.inventory.store', $producto['id']) }}" class="form">
+                        @csrf
+                        <x-errores-generales />
+                        <x-campo nombre="quantity" etiqueta="Stock inicial" tipo="number" min="0" step="1" :requerido="true" placeholder="Ej. 50" />
+                        <x-campo nombre="minimum_stock" etiqueta="Stock mínimo" tipo="number" min="0" step="1" placeholder="Ej. 10" ayuda="Por debajo de este valor se marca como stock bajo." />
+                        <x-campo nombre="location" etiqueta="Ubicación en bodega" maxlength="255" placeholder="Ej. Estante A-3" />
+                        <button type="submit" class="btn btn--primary" style="width: 100%"><x-icon name="plus" :size="18" /> Registrar en inventario</button>
+                    </form>
+                </div>
+            </section>
+
+        @endif
+
+    </div>
+
+</div>
+
+@endsection

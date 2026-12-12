@@ -265,6 +265,19 @@ API_GATEWAY_URL=http://127.0.0.1:8000 bash scripts/frontend-demo.sh   # con dock
 
 El script usa Docker para compilar los estilos (Node) y servir la aplicación (PHP 8.4), así que no hace falta instalarlos.
 
+
+### Administración desde el frontend
+
+Con el rol **Administrator** el frontend permite gestionar, sin usar `curl`:
+
+- **Productos**: crear (con stock inicial opcional), editar, desactivar/reactivar y ver la ficha con su saldo y últimos movimientos.
+- **Inventario por producto**: registrar entradas, salidas y ajustes (queda el usuario en el Kardex) y definir el stock mínimo.
+- **Categorías**: crear, editar y asignar categoría padre.
+- **Usuarios**: crear administradores/vendedores, cambiar nombre, correo, rol o contraseña, y eliminar (no a uno mismo).
+
+El rol **Seller** puede consultar el catálogo y registrar movimientos de stock; no ve las acciones de administración.
+Para cargar un catálogo realista de demostración: `python3 scripts/sembrar-catalogo-demo.py --gateway "$(minikube service gateway -n papiers --url)"`.
+
 ## Autenticación y autorización
 
 El API Gateway valida el JWT de **todas** las peticiones antes de reenviarlas (`gateway/app/Http/Middleware/JwtMiddleware.php`):

@@ -1,116 +1,70 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Papiers - Iniciar sesión</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f3f4f6;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-        }
-
-        .login-container {
-            background: white;
-            padding: 40px;
-            width: 380px;
-            border-radius: 12px;
-            box-shadow: 0 5px 20px rgba(0,0,0,.1);
-        }
-
-        h1 {
-            text-align: center;
-            color: #333;
-        }
-
-        p {
-            text-align: center;
-            color: #777;
-        }
-
-        label {
-            display: block;
-            margin-top: 18px;
-        }
-
-        input {
-            width: 100%;
-            padding: 12px;
-            margin-top: 7px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-        }
-
-        button {
-            width: 100%;
-            margin-top: 25px;
-            padding: 13px;
-            border: none;
-            background: #2563eb;
-            color: white;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-
-        button:hover {
-            background: #1d4ed8;
-        }
-
-        .error {
-            color: red;
-            margin-top: 15px;
-        }
-    </style>
+    <meta name="theme-color" content="#0b1b2b">
+    <title>Iniciar sesión | Papiers</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
 <body>
 
-<div class="login-container">
+<div class="topprogress" id="topprogress" aria-hidden="true"></div>
 
-    <h1>PAPIERS</h1>
-    <p>Sistema de gestión de papelería</p>
+<div class="auth">
 
-    @if ($errors->any())
-        <div class="error">
-            {{ $errors->first() }}
+    <section class="auth__brand" aria-hidden="true">
+        <div class="logo-row">
+            <x-logo />
+            Papiers
         </div>
-    @endif
 
-    <form action="{{ route('login.authenticate') }}" method="POST">
+        <div>
+            <h2>Tu papelería,<br>siempre bajo control.</h2>
+            <p>Productos, existencias y movimientos de inventario en un solo lugar.</p>
 
-        @csrf
+            <ul class="auth__points">
+                <li><span class="tile"><x-icon name="warehouse" :size="18" /></span> Existencias actualizadas en tiempo real</li>
+                <li><span class="tile"><x-icon name="alert" :size="18" /></span> Alertas de stock bajo y productos agotados</li>
+                <li><span class="tile"><x-icon name="clipboard" :size="18" /></span> Kardex con el historial de cada movimiento</li>
+            </ul>
+        </div>
 
-        <label>Correo electrónico</label>
-        <input
-            type="email"
-            name="email"
-            placeholder="Ingrese su correo"
-            value="{{ old('email') }}"
-            required
-        >
+        <p style="font-size: 0.8rem; color: #7f93b0">Sistema de gestión de inventarios</p>
+    </section>
 
-        <label>Contraseña</label>
-        <input
-            type="password"
-            name="password"
-            placeholder="Ingrese su contraseña"
-            required
-        >
+    <main class="auth__form">
+        <div class="auth__card">
 
-        <button type="submit">Iniciar sesión</button>
+            <div class="auth__mobile-logo"><x-logo /> Papiers</div>
 
-    </form>
+            <h1>Iniciar sesión</h1>
+            <p>Ingresa con tu cuenta para continuar.</p>
+
+            @if ($errors->any())
+                <div class="form-error" role="alert">
+                    <x-icon name="alert" :size="18" />
+                    <span>{{ $errors->first() }}</span>
+                </div>
+            @endif
+
+            <form action="{{ route('login.authenticate') }}" method="POST">
+                @csrf
+
+                <label class="label" for="email">Correo electrónico</label>
+                <input class="input" id="email" type="email" name="email" placeholder="Ingrese su correo"
+                       value="{{ old('email') }}" autocomplete="username" required autofocus>
+
+                <label class="label" for="password">Contraseña</label>
+                <input class="input" id="password" type="password" name="password" placeholder="Ingrese su contraseña"
+                       autocomplete="current-password" required>
+
+                <button type="submit" class="btn btn--primary">Iniciar sesión</button>
+            </form>
+
+        </div>
+    </main>
 
 </div>
 

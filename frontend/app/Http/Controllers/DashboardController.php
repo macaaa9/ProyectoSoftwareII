@@ -26,11 +26,31 @@ class DashboardController extends Controller
             return $this->volverAlLogin();
         }
 
+        $kpisDatos = $kpis->successful() ? $kpis->json() : null;
+
         return view('dashboard.index', [
             'sinConexion' => false,
-            'kpis' => $kpis->successful() ? $kpis->json() : null,
+            'kpis' => $kpisDatos,
             'productos' => $productos->successful() ? ($productos->json('data') ?? []) : null,
             'totalProductos' => $productos->successful() ? ($productos->json('total') ?? 0) : null,
+            // Detalle de las alertas: mismos datos de ms-reportes/existencias que ya muestra la pantalla Existencias.
+            'agotados' => $kpisDatos ? $this->existenciasPorEstado($api, $token, 'agotado') : [],
+            'stockBajo' => $kpisDatos ? $this->existenciasPorEstado($api, $token, 'stock_bajo') : [],
         ]);
+    }
+
+    /**
+     * Primeras existencias de un estado. Es informacion complementaria: si falla,
+     * el dashboard sigue funcionando y la tarjeta de alertas solo muestra los totales.
+     */
+    private function existenciasPorEstado(ApiService $api, ?string $token, string $estado): array
+    {
+        try {
+            $r = $api->get('reportes/existencias?' . http_build_query(['estado' => $estado, 'por_pagina' => 4]), $token);
+
+            return $r->successful() ? array_slice($r->json('datos') ?? [], 0, 4) : [];
+        } catch (Throwable $e) {
+            return [];
+        }
     }
 }

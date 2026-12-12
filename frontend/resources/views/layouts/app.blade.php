@@ -1,111 +1,164 @@
+@php
+    $nombre = session('user.name') ?? 'Usuario';
+    $rol = session('user.role');
+    $partes = preg_split('/\s+/', trim($nombre)) ?: [$nombre];
+    $iniciales = mb_strtoupper(mb_substr($partes[0], 0, 1) . (isset($partes[1]) ? mb_substr($partes[1], 0, 1) : mb_substr($partes[0], 1, 1)));
+
+    $esAdmin = $rol === 'Administrator';
+
+    $menu = [
+        'Menú principal' => [
+            ['ruta' => 'dashboard', 'activo' => 'dashboard', 'texto' => 'Dashboard', 'icono' => 'dashboard'],
+        ],
+        'Catálogo' => [
+            ['ruta' => 'products.index', 'activo' => 'products.*', 'texto' => 'Productos', 'icono' => 'package'],
+            ['ruta' => 'categories.index', 'activo' => 'categories.*', 'texto' => 'Categorías', 'icono' => 'tag'],
+        ],
+        'Inventario' => [
+            ['ruta' => 'reportes.existencias', 'activo' => 'reportes.existencias', 'texto' => 'Existencias', 'icono' => 'warehouse'],
+            ['ruta' => 'reportes.auditoria', 'activo' => 'reportes.auditoria', 'texto' => 'Kardex (auditoría)', 'icono' => 'clipboard'],
+        ],
+    ];
+
+    if ($esAdmin) {
+        $menu['Administración'] = [
+            ['ruta' => 'users.index', 'activo' => 'users.*', 'texto' => 'Usuarios', 'icono' => 'users'],
+        ];
+    }
+@endphp
 <!DOCTYPE html>
 <html lang="es">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b1b2b">
 
     <title>@yield('title', 'Papiers')</title>
 
+    {{-- Recupera el estado del menú antes de pintar para evitar parpadeos --}}
+    <script>try { if (localStorage.getItem('papiers.sidebar') === 'collapsed') document.documentElement.dataset.sb = 'collapsed'; } catch (e) {}</script>
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-
-    <style>
-        body {
-            background: #f5f6fa;
-        }
-
-        .sidebar {
-            min-height: 100vh;
-            background: white;
-            border-right: 1px solid #e5e5e5;
-        }
-
-        .sidebar a {
-            display: block;
-            padding: 10px 12px;
-            margin-bottom: 5px;
-            color: #333;
-            text-decoration: none;
-            border-radius: 6px;
-        }
-
-        .sidebar a:hover,
-        .sidebar a.active {
-            background: #e9edf5;
-            color: #202938;
-        }
-
-        .section-title {
-            margin-top: 20px;
-            margin-bottom: 8px;
-            font-size: 12px;
-            color: #888;
-            font-weight: bold;
-        }
-    </style>
 </head>
 
 <body>
 
-<nav class="navbar navbar-dark bg-dark px-4">
-    <a class="navbar-brand fw-bold" href="{{ route('dashboard') }}">
-        ✦ Papiers
-    </a>
+<div class="topprogress" id="topprogress" aria-hidden="true"></div>
 
-    <div class="d-flex align-items-center gap-3 text-white">
-        <span>
-            {{ session('user.name') ?? 'Usuario' }}
-            @if (session('user.role'))
-                <span class="badge bg-secondary ms-1">{{ session('user.role') }}</span>
-            @endif
-        </span>
+<div class="shell">
 
-        <form action="{{ route('logout') }}" method="POST">
-            @csrf
-            <button class="btn btn-outline-light btn-sm">
-                Cerrar sesión
+    <aside class="sidebar" id="sidebar" aria-label="Navegación principal">
+        <a class="sb-brand" href="{{ route('dashboard') }}" aria-label="Papiers, ir al dashboard">
+            <x-logo />
+            <span class="sb-wordmark">Papiers<small>Papelería</small></span>
+        </a>
+
+        <nav class="sb-nav">
+            @foreach ($menu as $grupo => $items)
+                <p class="sb-label">{{ $grupo }}</p>
+                @foreach ($items as $item)
+                    @php $activo = request()->routeIs($item['activo']); @endphp
+                    <a href="{{ route($item['ruta']) }}"
+                       class="sb-link {{ $activo ? 'is-active' : '' }}"
+                       data-tip="{{ $item['texto'] }}"
+                       @if ($activo) aria-current="page" @endif>
+                        <x-icon :name="$item['icono']" />
+                        <span class="sb-text">{{ $item['texto'] }}</span>
+                    </a>
+                @endforeach
+            @endforeach
+        </nav>
+
+        <div class="sb-user">
+            <span class="avatar" aria-hidden="true">{{ $iniciales }}</span>
+            <div>
+                <p class="sb-user__name">{{ $nombre }}</p>
+                @if ($rol)
+                    <p class="sb-user__role">{{ $rol }}</p>
+                @endif
+            </div>
+        </div>
+    </aside>
+
+    <div class="sb-scrim" aria-hidden="true"></div>
+
+    <div class="main">
+
+        <header class="topbar">
+            <button type="button" class="icon-btn" data-sb-toggle aria-controls="sidebar" aria-expanded="true" aria-label="Mostrar u ocultar el menú lateral" title="Menú">
+                <x-icon name="panel-left" />
             </button>
-        </form>
-    </div>
-</nav>
 
-<div class="container-fluid">
-    <div class="row">
+            <div class="crumbs">
+                <span>Papiers</span>
+                <span class="sep" aria-hidden="true">/</span>
+                <strong>@yield('seccion', 'Panel')</strong>
+            </div>
 
-        <aside class="col-md-2 sidebar p-3">
+            <div class="topbar__spacer"></div>
 
-            <h6 class="section-title">MENÚ PRINCIPAL</h6>
+            <span class="chip chip--date">
+                <x-icon name="calendar" :size="16" />
+                <span data-fecha>{{ now()->format('d/m/Y') }}</span>
+            </span>
 
-            <a href="{{ route('dashboard') }}"
-               class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                Dashboard
-            </a>
+            <details class="usermenu">
+                <summary aria-label="Menú de usuario">
+                    <span class="avatar" aria-hidden="true">{{ $iniciales }}</span>
+                    <span class="usermenu__name">
+                        {{ $partes[0] }}
+                        @if ($rol)<span class="usermenu__role">{{ $rol }}</span>@endif
+                    </span>
+                    <x-icon name="chevron-down" :size="16" class="chev" />
+                </summary>
 
-            <a href="{{ route('products.index') }}"
-               class="{{ request()->routeIs('products.*') ? 'active' : '' }}">
-                Productos
-            </a>
+                <div class="usermenu__panel">
+                    <div class="usermenu__who">
+                        <strong>{{ $nombre }}</strong>
+                        @if ($rol)<span>{{ $rol }}</span>@endif
+                    </div>
+                    <form action="{{ route('logout') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="menu-item">
+                            <x-icon name="log-out" :size="18" /> Cerrar sesión
+                        </button>
+                    </form>
+                </div>
+            </details>
+        </header>
 
-            <h6 class="section-title">INVENTARIO</h6>
+        <main class="page" id="contenido">
+            @if (session('exito'))
+                <div class="flash flash--ok" role="status" data-flash>
+                    <x-icon name="check-circle" :size="20" />
+                    <span>{{ session('exito') }}</span>
+                </div>
+            @endif
+            @if (session('error'))
+                <div class="flash flash--err" role="alert">
+                    <x-icon name="alert" :size="20" />
+                    <span>{{ session('error') }}</span>
+                </div>
+            @endif
 
-            <a href="{{ route('reportes.existencias') }}"
-               class="{{ request()->routeIs('reportes.existencias') ? 'active' : '' }}">
-                Existencias
-            </a>
-
-            <a href="{{ route('reportes.auditoria') }}"
-               class="{{ request()->routeIs('reportes.auditoria') ? 'active' : '' }}">
-                Kardex (auditoría)
-            </a>
-
-        </aside>
-
-        <main class="col-md-10 p-4">
             @yield('content')
         </main>
 
     </div>
 </div>
+
+{{-- Diálogo de confirmación para acciones destructivas (formularios con data-confirm) --}}
+<dialog class="dialog" id="dlg-confirmar" aria-labelledby="dlg-titulo">
+    <form method="dialog">
+        <h3 id="dlg-titulo">¿Confirmar acción?</h3>
+        <p id="dlg-texto"></p>
+        <div class="dialog__actions">
+            <button type="submit" value="cancelar" class="btn btn--ghost">Cancelar</button>
+            <button type="submit" value="ok" class="btn btn--danger" id="dlg-ok">Confirmar</button>
+        </div>
+    </form>
+</dialog>
 
 </body>
 </html>

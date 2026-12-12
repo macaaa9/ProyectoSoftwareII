@@ -1,73 +1,108 @@
 @extends('layouts.app')
 
 @section('title', 'Existencias | Papiers')
+@section('seccion', 'Existencias')
 
 @section('content')
 
-<div class="container-fluid">
+@php
+    $q = $filtros['q'] ?? '';
+    $estadoActual = $filtros['estado'] ?? null;
+    $pestanas = ['' => 'Todos', 'disponible' => 'Disponible', 'stock_bajo' => 'Stock bajo', 'agotado' => 'Agotado'];
+    $etiquetas = ['disponible' => 'Disponible', 'stock_bajo' => 'Stock bajo', 'agotado' => 'Agotado'];
+    $niveles = ['disponible' => 'ok', 'stock_bajo' => 'warn', 'agotado' => 'crit'];
+    $dinero = fn ($n) => number_format((float) $n, 0, ',', '.');
+@endphp
 
-    <h2 class="mb-1">Existencias</h2>
-    <p class="text-muted mb-3">Stock por producto y bodega · ms-reportes (se actualiza con los eventos de RabbitMQ)</p>
+<x-page-header titulo="Existencias" descripcion="Stock por producto y bodega. Se actualiza con los eventos de RabbitMQ (ms-reportes)." />
 
-    <form method="GET" action="{{ route('reportes.existencias') }}" class="row g-2 mb-3">
-        <div class="col-md-4">
-            <input type="text" name="q" value="{{ $filtros['q'] ?? '' }}" class="form-control" placeholder="Buscar por nombre o código">
-        </div>
-        <div class="col-md-3">
-            <select name="estado" class="form-select">
-                <option value="">Todos los estados</option>
-                @foreach (['disponible' => 'Disponible', 'stock_bajo' => 'Stock bajo', 'agotado' => 'Agotado'] as $valor => $texto)
-                    <option value="{{ $valor }}" @selected(($filtros['estado'] ?? null) === $valor)>{{ $texto }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="col-auto">
-            <button class="btn btn-dark">Filtrar</button>
-            <a href="{{ route('reportes.existencias') }}" class="btn btn-outline-secondary">Limpiar</a>
-        </div>
-    </form>
-
-    @if (! empty($apiError))
-        <div class="alert alert-danger">No fue posible consultar las existencias en ms-reportes.</div>
-    @else
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <p class="text-muted">
-                    {{ $total }} registros · {{ number_format($resumen['unidades_totales'] ?? 0, 0, ',', '.') }} unidades
-                </p>
-
-                @if (count($filas) > 0)
-                    <div class="table-responsive">
-                        <table class="table table-sm table-striped">
-                            <thead>
-                                <tr><th>Código</th><th>Producto</th><th>Bodega</th><th class="text-end">Cantidad</th><th>Estado</th><th class="text-end">Precio</th><th class="text-end">Valor</th></tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($filas as $f)
-                                    @php
-                                        $color = ['disponible' => 'success', 'stock_bajo' => 'warning', 'agotado' => 'danger'][$f['estado'] ?? ''] ?? 'secondary';
-                                    @endphp
-                                    <tr>
-                                        <td>{{ $f['codigo'] ?? '-' }}</td>
-                                        <td>{{ $f['nombre'] ?? '-' }}</td>
-                                        <td>{{ $f['bodega_id'] ?? '-' }}</td>
-                                        <td class="text-end">{{ $f['cantidad'] ?? 0 }}</td>
-                                        <td><span class="badge bg-{{ $color }}">{{ str_replace('_', ' ', $f['estado'] ?? '-') }}</span></td>
-                                        <td class="text-end">$ {{ number_format((float) ($f['precio'] ?? 0), 0, ',', '.') }}</td>
-                                        <td class="text-end">$ {{ number_format((float) ($f['valor'] ?? 0), 0, ',', '.') }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                    @include('reportes._paginacion')
-                @else
-                    <p class="text-muted mb-0">No hay existencias con esos filtros.</p>
-                @endif
-            </div>
-        </div>
+<form method="GET" action="{{ route('reportes.existencias') }}" class="card toolbar" role="search">
+    @if ($estadoActual)
+        <input type="hidden" name="estado" value="{{ $estadoActual }}">
     @endif
 
-</div>
+    <div class="segmented" role="group" aria-label="Filtrar por estado">
+        @foreach ($pestanas as $valor => $texto)
+            <a href="{{ route('reportes.existencias', array_filter(['q' => $q ?: null, 'estado' => $valor ?: null])) }}"
+               class="{{ ($estadoActual ?? '') === $valor ? 'is-on' : '' }}"
+               @if (($estadoActual ?? '') === $valor) aria-current="true" @endif>{{ $texto }}</a>
+        @endforeach
+    </div>
+
+    <label class="field">
+        <span class="sr-only">Buscar por nombre o código</span>
+        <x-icon name="search" :size="18" />
+        <input type="search" name="q" value="{{ $q }}" class="input" placeholder="Buscar por nombre o código">
+    </label>
+
+    <div class="toolbar__end">
+        @if ($q || $estadoActual)
+            <a href="{{ route('reportes.existencias') }}" class="btn btn--ghost">Limpiar</a>
+        @endif
+        <button type="submit" class="btn btn--primary">Filtrar</button>
+    </div>
+</form>
+
+@if (! empty($apiError))
+
+    <div class="card">
+        <x-estado tipo="error" titulo="No fue posible consultar las existencias"
+                  mensaje="ms-reportes no respondió. Inténtalo de nuevo en unos segundos." :reintentar="true" />
+    </div>
+
+@else
+
+    <section class="card" aria-label="Existencias por producto y bodega">
+        <div class="card__head">
+            <div>
+                <h2 class="card__title">{{ $dinero($total) }} {{ $total === 1 ? 'registro' : 'registros' }}</h2>
+                <p class="card__sub">{{ $dinero($resumen['unidades_totales'] ?? 0) }} unidades en total</p>
+            </div>
+        </div>
+
+        <div class="card__body card__body--flush">
+            @if (count($filas) > 0)
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Código</th><th>Producto</th><th>Bodega</th><th class="r">Cantidad</th><th>Estado</th><th class="r">Precio</th><th class="r">Valor</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($filas as $f)
+                                @php
+                                    $estado = $f['estado'] ?? '';
+                                    $nivel = $niveles[$estado] ?? 'neutral';
+                                @endphp
+                                <tr>
+                                    <td><span class="code">{{ $f['codigo'] ?? '-' }}</span></td>
+                                    <td class="cell-name">{{ $f['nombre'] ?? '-' }}</td>
+                                    <td class="cell-muted">{{ isset($f['bodega_id']) ? 'Bodega ' . $f['bodega_id'] : '-' }}</td>
+                                    <td class="r cell-name">{{ $dinero($f['cantidad'] ?? 0) }}</td>
+                                    <td><span class="badge badge--{{ $nivel }}">{{ $etiquetas[$estado] ?? str_replace('_', ' ', $estado ?: '-') }}</span></td>
+                                    <td class="r">$ {{ $dinero($f['precio'] ?? 0) }}</td>
+                                    <td class="r cell-name">$ {{ $dinero($f['valor'] ?? 0) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                @if (($paginas ?? 1) > 1)
+                    <div class="table-foot">
+                        <span>Página {{ $pagina }} de {{ $paginas }}</span>
+                        @include('reportes._paginacion')
+                    </div>
+                @endif
+            @else
+                <x-estado titulo="No hay existencias con esos filtros" mensaje="Prueba con otro estado o con un nombre o código distinto.">
+                    <a href="{{ route('reportes.existencias') }}" class="btn btn--ghost btn--sm">Quitar filtros</a>
+                </x-estado>
+            @endif
+        </div>
+    </section>
+
+@endif
 
 @endsection

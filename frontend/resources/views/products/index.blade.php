@@ -1,72 +1,149 @@
 @extends('layouts.app')
 
 @section('title', 'Productos | Papiers')
+@section('seccion', 'Productos')
 
 @section('content')
 
-<div class="container-fluid">
+@php
+    $esAdmin = session('user.role') === 'Administrator';
+    $inactivos = ($estado ?? 'activos') === 'inactivos';
+    $opcionesCategoria = [];
+    foreach (($categorias ?? []) as $c) { $opcionesCategoria[$c['id']] = $c['name']; }
+    $hayFiltros = $q !== '' || ! empty($categoria) || $inactivos;
+@endphp
 
-    <h2 class="mb-1">Productos</h2>
-    <p class="text-muted mb-3">Catálogo de ms-catalog · búsqueda por nombre o código</p>
+<x-page-header titulo="Productos" descripcion="Catálogo de ms-catalog. Busca, consulta el stock y administra tus productos.">
+    <x-slot:acciones>
+        @if ($esAdmin)
+            <a class="btn btn--primary" href="{{ route('products.create') }}"><x-icon name="plus" :size="18" /> Nuevo producto</a>
+        @endif
+    </x-slot:acciones>
+</x-page-header>
 
-    <form method="GET" action="{{ route('products.index') }}" class="row g-2 mb-3">
-        <div class="col-md-5">
-            <input type="text" name="q" value="{{ $q }}" class="form-control" placeholder="Buscar por nombre o código">
-        </div>
-        <div class="col-auto">
-            <button class="btn btn-dark">Buscar</button>
-            @if ($q !== '')
-                <a href="{{ route('products.index') }}" class="btn btn-outline-secondary">Limpiar</a>
-            @endif
-        </div>
-    </form>
+<form method="GET" action="{{ route('products.index') }}" class="card toolbar" role="search">
+    <div class="segmented" role="group" aria-label="Estado del producto">
+        <a href="{{ route('products.index', array_filter(['q' => $q ?: null, 'categoria' => $categoria ?: null])) }}" class="{{ ! $inactivos ? 'is-on' : '' }}">Activos</a>
+        <a href="{{ route('products.index', array_filter(['q' => $q ?: null, 'categoria' => $categoria ?: null, 'estado' => 'inactivos'])) }}" class="{{ $inactivos ? 'is-on' : '' }}">Inactivos</a>
+    </div>
+    @if ($inactivos)
+        <input type="hidden" name="estado" value="inactivos">
+    @endif
 
-    @if (! empty($apiError))
-        <div class="alert alert-danger">No fue posible consultar los productos. Revisa la conexión con el API Gateway.</div>
-    @else
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <p class="text-muted">{{ $total }} productos{{ $q !== '' ? ' para "' . $q . '"' : '' }}</p>
+    <label class="field">
+        <span class="sr-only">Buscar productos</span>
+        <x-icon name="search" :size="18" />
+        <input type="search" name="q" value="{{ $q }}" class="input" placeholder="Buscar por nombre o código">
+    </label>
 
-                @if (count($productos) > 0)
-                    <div class="table-responsive">
-                        <table class="table table-striped">
-                            <thead>
-                                <tr><th>ID</th><th>Código</th><th>Nombre</th><th>Categoría</th><th>Unidad</th><th class="text-end">Precio</th></tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($productos as $p)
-                                    <tr>
-                                        <td>{{ $p['id'] ?? '-' }}</td>
-                                        <td>{{ $p['code'] ?? '-' }}</td>
-                                        <td>{{ $p['name'] ?? '-' }}</td>
-                                        <td>{{ $p['category']['name'] ?? '-' }}</td>
-                                        <td>{{ $p['unit'] ?? '-' }}</td>
-                                        <td class="text-end">$ {{ number_format((float) ($p['price'] ?? 0), 0, ',', '.') }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
+    <label>
+        <span class="sr-only">Categoría</span>
+        <select name="categoria" class="select">
+            <option value="">Todas las categorías</option>
+            @foreach ($opcionesCategoria as $id => $nombre)
+                <option value="{{ $id }}" @selected((int) $categoria === (int) $id)>{{ $nombre }}</option>
+            @endforeach
+        </select>
+    </label>
 
-                    @if ($paginas > 1)
-                        <nav class="d-flex gap-2 align-items-center">
-                            @if ($pagina > 1)
-                                <a class="btn btn-sm btn-outline-dark" href="{{ route('products.index', ['q' => $q, 'page' => $pagina - 1]) }}">Anterior</a>
-                            @endif
-                            <span class="text-muted">Página {{ $pagina }} de {{ $paginas }}</span>
-                            @if ($pagina < $paginas)
-                                <a class="btn btn-sm btn-outline-dark" href="{{ route('products.index', ['q' => $q, 'page' => $pagina + 1]) }}">Siguiente</a>
-                            @endif
-                        </nav>
-                    @endif
-                @else
-                    <p class="text-muted mb-0">No se encontraron productos.</p>
+    <div class="toolbar__end">
+        @if ($hayFiltros)
+            <a href="{{ route('products.index') }}" class="btn btn--ghost">Limpiar</a>
+        @endif
+        <button type="submit" class="btn btn--primary">Buscar</button>
+    </div>
+</form>
+
+@if (! empty($apiError))
+
+    <div class="card">
+        <x-estado tipo="error" titulo="No fue posible consultar los productos"
+                  mensaje="Revisa la conexión con el API Gateway e inténtalo de nuevo." :reintentar="true" />
+    </div>
+
+@else
+
+    <section class="card" aria-label="Listado de productos">
+        <div class="card__head">
+            <div>
+                <h2 class="card__title">{{ number_format($total, 0, ',', '.') }} {{ $inactivos ? ($total === 1 ? 'producto inactivo' : 'productos inactivos') : ($total === 1 ? 'producto' : 'productos') }}</h2>
+                @if ($q !== '')
+                    <p class="card__sub">Resultados para «{{ $q }}»</p>
                 @endif
             </div>
         </div>
-    @endif
 
-</div>
+        <div class="card__body card__body--flush">
+            @if (count($productos) > 0)
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Código</th><th>Nombre</th><th>Categoría</th><th>Unidad</th><th class="r">Precio</th><th class="r">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($productos as $p)
+                                <tr class="{{ $inactivos ? 'is-inactive' : '' }}">
+                                    <td><span class="code">{{ $p['code'] ?? '-' }}</span></td>
+                                    <td><a class="row-link" href="{{ route('products.show', $p['id']) }}">{{ $p['name'] ?? '-' }}</a></td>
+                                    <td>
+                                        @if (! empty($p['category']['name']))
+                                            <span class="tag">{{ $p['category']['name'] }}</span>
+                                        @else
+                                            <span class="cell-muted">-</span>
+                                        @endif
+                                    </td>
+                                    <td>{{ $p['unit'] ?? '-' }}</td>
+                                    <td class="r cell-name">$ {{ number_format((float) ($p['price'] ?? 0), 0, ',', '.') }}</td>
+                                    <td>
+                                        <div class="row-actions">
+                                            <a class="icon-action" href="{{ route('products.show', $p['id']) }}" title="Ver ficha y stock" aria-label="Ver ficha de {{ $p['name'] ?? 'producto' }}"><x-icon name="eye" :size="17" /></a>
+                                            @if ($esAdmin)
+                                                <a class="icon-action" href="{{ route('products.edit', $p['id']) }}" title="Editar" aria-label="Editar {{ $p['name'] ?? 'producto' }}"><x-icon name="pencil" :size="17" /></a>
+                                                @if ($inactivos)
+                                                    <form method="POST" action="{{ route('products.activate', $p['id']) }}">
+                                                        @csrf
+                                                        <button type="submit" class="icon-action icon-action--ok" title="Reactivar" aria-label="Reactivar {{ $p['name'] ?? 'producto' }}"><x-icon name="power" :size="17" /></button>
+                                                    </form>
+                                                @else
+                                                    <form method="POST" action="{{ route('products.destroy', $p['id']) }}"
+                                                          data-confirm-titulo="¿Desactivar producto?"
+                                                          data-confirm="«{{ $p['name'] ?? 'El producto' }}» dejará de aparecer en el catálogo activo. Podrás reactivarlo después."
+                                                          data-confirm-boton="Desactivar">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="icon-action icon-action--danger" title="Desactivar" aria-label="Desactivar {{ $p['name'] ?? 'producto' }}"><x-icon name="power" :size="17" /></button>
+                                                    </form>
+                                                @endif
+                                            @endif
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                @if ($paginas > 1)
+                    <div class="table-foot">
+                        <span>Página {{ $pagina }} de {{ $paginas }}</span>
+                        <x-pager :pagina="$pagina" :paginas="$paginas" param="page" />
+                    </div>
+                @endif
+            @else
+                <x-estado :titulo="$inactivos ? 'No hay productos inactivos' : 'No se encontraron productos'"
+                          :mensaje="$q !== '' ? 'Ningún producto coincide con «' . $q . '». Prueba con otro nombre o código.' : ($inactivos ? 'Todos los productos están activos.' : 'Todavía no hay productos en el catálogo.')">
+                    @if ($hayFiltros)
+                        <a href="{{ route('products.index') }}" class="btn btn--ghost btn--sm">Ver todos los productos</a>
+                    @elseif ($esAdmin)
+                        <a href="{{ route('products.create') }}" class="btn btn--primary btn--sm"><x-icon name="plus" :size="16" /> Crear el primer producto</a>
+                    @endif
+                </x-estado>
+            @endif
+        </div>
+    </section>
+
+@endif
 
 @endsection

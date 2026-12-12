@@ -1,70 +1,112 @@
 @extends('layouts.app')
 
 @section('title', 'Kardex | Papiers')
+@section('seccion', 'Kardex')
 
 @section('content')
 
-<div class="container-fluid">
+@php
+    $tipos = ['ENTRADA' => 'Entrada', 'SALIDA' => 'Salida', 'AJUSTE' => 'Ajuste', 'RECEPCION_MERCANCIA' => 'Recepción de mercancía', 'DEVOLUCION_PROVEEDOR' => 'Devolución a proveedor'];
+    $nivelTipo = ['ENTRADA' => 'ok', 'RECEPCION_MERCANCIA' => 'ok', 'SALIDA' => 'info', 'AJUSTE' => 'warn', 'DEVOLUCION_PROVEEDOR' => 'crit'];
+    $hayFiltros = ! empty($filtros['producto']) || ! empty($filtros['tipo']);
+@endphp
 
-    <h2 class="mb-1">Kardex · auditoría</h2>
-    <p class="text-muted mb-3">Quién, cuándo y qué movimiento se hizo sobre el inventario · ms-auditoria (bitácora inmutable)</p>
+<x-page-header titulo="Kardex · auditoría" descripcion="Quién, cuándo y qué movimiento se hizo sobre el inventario. Bitácora inmutable de ms-auditoria." />
 
-    <form method="GET" action="{{ route('reportes.auditoria') }}" class="row g-2 mb-3">
-        <div class="col-md-2">
-            <input type="number" min="1" name="producto" value="{{ $filtros['producto'] ?? '' }}" class="form-control" placeholder="ID producto">
-        </div>
-        <div class="col-md-3">
-            <select name="tipo" class="form-select">
-                <option value="">Todos los tipos</option>
-                @foreach (['ENTRADA' => 'Entrada', 'SALIDA' => 'Salida', 'AJUSTE' => 'Ajuste', 'RECEPCION_MERCANCIA' => 'Recepción de mercancía', 'DEVOLUCION_PROVEEDOR' => 'Devolución a proveedor'] as $valor => $texto)
-                    <option value="{{ $valor }}" @selected(($filtros['tipo'] ?? null) === $valor)>{{ $texto }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="col-auto">
-            <button class="btn btn-dark">Filtrar</button>
-            <a href="{{ route('reportes.auditoria') }}" class="btn btn-outline-secondary">Limpiar</a>
-        </div>
-    </form>
+<form method="GET" action="{{ route('reportes.auditoria') }}" class="card toolbar" role="search">
+    <label class="field" style="max-width: 190px; flex-basis: 170px">
+        <span class="sr-only">ID de producto</span>
+        <x-icon name="package" :size="18" />
+        <input type="number" min="1" name="producto" value="{{ $filtros['producto'] ?? '' }}" class="input" placeholder="ID producto">
+    </label>
 
-    @if (! empty($apiError))
-        <div class="alert alert-danger">No fue posible consultar la auditoría en ms-auditoria.</div>
-    @else
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <p class="text-muted">{{ $total }} registros</p>
+    <label>
+        <span class="sr-only">Tipo de operación</span>
+        <select name="tipo" class="select">
+            <option value="">Todos los tipos</option>
+            @foreach ($tipos as $valor => $texto)
+                <option value="{{ $valor }}" @selected(($filtros['tipo'] ?? null) === $valor)>{{ $texto }}</option>
+            @endforeach
+        </select>
+    </label>
 
-                @if (count($filas) > 0)
-                    <div class="table-responsive">
-                        <table class="table table-sm table-striped">
-                            <thead>
-                                <tr><th>Fecha y hora (UTC)</th><th>Operación</th><th>Producto</th><th class="text-end">Cantidad anterior</th><th class="text-end">Cantidad movida</th><th>Motivo</th><th>Referencia</th><th>Origen</th><th>Usuario</th></tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($filas as $f)
-                                    <tr>
-                                        <td>{{ str_replace(['T', 'Z'], [' ', ''], $f['fecha_hora'] ?? '-') }}</td>
-                                        <td>{{ str_replace('_', ' ', $f['tipo_operacion'] ?? '-') }}</td>
-                                        <td>{{ $f['producto_id'] ?? '-' }}</td>
-                                        <td class="text-end">{{ $f['cantidad_anterior'] ?? '-' }}</td>
-                                        <td class="text-end">{{ $f['cantidad_modificada'] ?? '-' }}</td>
-                                        <td>{{ $f['motivo'] ?? '-' }}</td>
-                                        <td>{{ $f['referencia'] ?? '-' }}</td>
-                                        <td>{{ $f['servicio_origen'] ?? '-' }}</td>
-                                        <td>{{ $f['usuario_id'] ?? '—' }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                    @include('reportes._paginacion')
-                @else
-                    <p class="text-muted mb-0">No hay registros con esos filtros.</p>
-                @endif
+    <div class="toolbar__end">
+        @if ($hayFiltros)
+            <a href="{{ route('reportes.auditoria') }}" class="btn btn--ghost">Limpiar</a>
+        @endif
+        <button type="submit" class="btn btn--primary">Filtrar</button>
+    </div>
+</form>
+
+@if (! empty($apiError))
+
+    <div class="card">
+        <x-estado tipo="error" titulo="No fue posible consultar la auditoría"
+                  mensaje="ms-auditoria no respondió. Inténtalo de nuevo en unos segundos." :reintentar="true" />
+    </div>
+
+@else
+
+    <section class="card" aria-label="Movimientos de inventario">
+        <div class="card__head">
+            <div>
+                <h2 class="card__title">{{ number_format($total, 0, ',', '.') }} {{ $total === 1 ? 'registro' : 'registros' }}</h2>
+                <p class="card__sub">Las fechas se muestran en hora UTC</p>
             </div>
         </div>
-    @endif
 
-</div>
+        <div class="card__body card__body--flush">
+            @if (count($filas) > 0)
+                <div class="table-wrap">
+                    <table class="table table--dense">
+                        <thead>
+                            <tr>
+                                <th>Fecha y hora (UTC)</th><th>Operación</th><th>Producto</th>
+                                <th class="r">Cant. anterior</th><th class="r">Cant. movida</th>
+                                <th>Motivo</th><th>Referencia</th><th>Origen</th><th>Usuario</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($filas as $f)
+                                @php
+                                    $momento = explode(' ', str_replace(['T', 'Z'], [' ', ''], $f['fecha_hora'] ?? '-'), 2);
+                                    $op = $f['tipo_operacion'] ?? '';
+                                @endphp
+                                <tr>
+                                    <td>
+                                        <div class="when">
+                                            <span class="cell-name">{{ $momento[0] }}</span>
+                                            @if (isset($momento[1]))<small>{{ $momento[1] }}</small>@endif
+                                        </div>
+                                    </td>
+                                    <td><span class="badge badge--{{ $nivelTipo[$op] ?? 'neutral' }}">{{ $tipos[$op] ?? str_replace('_', ' ', $op ?: '-') }}</span></td>
+                                    <td><span class="code">{{ $f['producto_id'] ?? '-' }}</span></td>
+                                    <td class="r">{{ $f['cantidad_anterior'] ?? '-' }}</td>
+                                    <td class="r cell-name">{{ $f['cantidad_modificada'] ?? '-' }}</td>
+                                    <td class="motivo">{{ $f['motivo'] ?? '-' }}</td>
+                                    <td class="cell-muted nowrap">{{ $f['referencia'] ?? '-' }}</td>
+                                    <td class="nowrap">{{ $f['servicio_origen'] ?? '-' }}</td>
+                                    <td class="cell-muted">{{ $f['usuario_id'] ?? '—' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                @if (($paginas ?? 1) > 1)
+                    <div class="table-foot">
+                        <span>Página {{ $pagina }} de {{ $paginas }}</span>
+                        @include('reportes._paginacion')
+                    </div>
+                @endif
+            @else
+                <x-estado titulo="No hay registros con esos filtros" mensaje="Prueba con otro producto o tipo de operación.">
+                    <a href="{{ route('reportes.auditoria') }}" class="btn btn--ghost btn--sm">Quitar filtros</a>
+                </x-estado>
+            @endif
+        </div>
+    </section>
+
+@endif
 
 @endsection
