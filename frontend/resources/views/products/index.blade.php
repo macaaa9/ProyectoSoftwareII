@@ -10,7 +10,9 @@
     $inactivos = ($estado ?? 'activos') === 'inactivos';
     $opcionesCategoria = [];
     foreach (($categorias ?? []) as $c) { $opcionesCategoria[$c['id']] = $c['name']; }
-    $hayFiltros = $q !== '' || ! empty($categoria) || $inactivos;
+    $hayFiltros = $q !== '' || ! empty($categoria) || $semaforo || $inactivos;
+    $opcionesSemaforo = ['disponible' => 'Disponible', 'stock_bajo' => 'Stock bajo', 'agotado' => 'Agotado'];
+    $num = fn ($v) => number_format((float) $v, 0, ',', '.');
 @endphp
 
 <x-page-header titulo="Productos" descripcion="Catálogo de ms-catalog. Busca, consulta el stock y administra tus productos.">
@@ -23,8 +25,8 @@
 
 <form method="GET" action="{{ route('products.index') }}" class="card toolbar" role="search">
     <div class="segmented" role="group" aria-label="Estado del producto">
-        <a href="{{ route('products.index', array_filter(['q' => $q ?: null, 'categoria' => $categoria ?: null])) }}" class="{{ ! $inactivos ? 'is-on' : '' }}">Activos</a>
-        <a href="{{ route('products.index', array_filter(['q' => $q ?: null, 'categoria' => $categoria ?: null, 'estado' => 'inactivos'])) }}" class="{{ $inactivos ? 'is-on' : '' }}">Inactivos</a>
+        <a href="{{ route('products.index', array_filter(['q' => $q ?: null, 'categoria' => $categoria ?: null, 'semaforo' => $semaforo])) }}" class="{{ ! $inactivos ? 'is-on' : '' }}">Activos</a>
+        <a href="{{ route('products.index', array_filter(['q' => $q ?: null, 'categoria' => $categoria ?: null, 'semaforo' => $semaforo, 'estado' => 'inactivos'])) }}" class="{{ $inactivos ? 'is-on' : '' }}">Inactivos</a>
     </div>
     @if ($inactivos)
         <input type="hidden" name="estado" value="inactivos">
@@ -42,6 +44,16 @@
             <option value="">Todas las categorías</option>
             @foreach ($opcionesCategoria as $id => $nombre)
                 <option value="{{ $id }}" @selected((int) $categoria === (int) $id)>{{ $nombre }}</option>
+            @endforeach
+        </select>
+    </label>
+
+    <label>
+        <span class="sr-only">Estado del stock</span>
+        <select name="semaforo" class="select">
+            <option value="">Todo el stock</option>
+            @foreach ($opcionesSemaforo as $valor => $texto)
+                <option value="{{ $valor }}" @selected($semaforo === $valor)>{{ $texto }}</option>
             @endforeach
         </select>
     </label>
@@ -79,11 +91,12 @@
                     <table class="table">
                         <thead>
                             <tr>
-                                <th>Código</th><th>Nombre</th><th>Categoría</th><th>Unidad</th><th class="r">Precio</th><th class="r">Acciones</th>
+                                <th>Código</th><th>Nombre</th><th>Categoría</th><th>Unidad</th><th class="r">Precio</th><th class="r">Stock</th><th>Estado</th><th class="r">Reponer</th><th class="r">Acciones</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($productos as $p)
+                                @php $inv = $inventario[$p['id']] ?? null; @endphp
                                 <tr class="{{ $inactivos ? 'is-inactive' : '' }}">
                                     <td><span class="code">{{ $p['code'] ?? '-' }}</span></td>
                                     <td><a class="row-link" href="{{ route('products.show', $p['id']) }}">{{ $p['name'] ?? '-' }}</a></td>
@@ -95,7 +108,14 @@
                                         @endif
                                     </td>
                                     <td>{{ $p['unit'] ?? '-' }}</td>
-                                    <td class="r cell-name">$ {{ number_format((float) ($p['price'] ?? 0), 0, ',', '.') }}</td>
+                                    <td class="r cell-name" style="white-space: nowrap">$ {{ number_format((float) ($p['price'] ?? 0), 0, ',', '.') }}</td>
+                                    @if ($inventario === null)
+                                        <td class="r cell-muted">—</td><td class="cell-muted">No disponible</td><td class="r cell-muted">—</td>
+                                    @else
+                                        <td class="r cell-name">{{ $inv ? $num($inv['quantity']) : '—' }}</td>
+                                        <td><x-semaforo :estado="$inv['status'] ?? null" /></td>
+                                        <td class="r">{{ isset($inv['suggested_quantity']) ? $num($inv['suggested_quantity']) : '—' }}</td>
+                                    @endif
                                     <td>
                                         <div class="row-actions">
                                             <a class="icon-action" href="{{ route('products.show', $p['id']) }}" title="Ver ficha y stock" aria-label="Ver ficha de {{ $p['name'] ?? 'producto' }}"><x-icon name="eye" :size="17" /></a>

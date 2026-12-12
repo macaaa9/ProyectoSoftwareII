@@ -12,9 +12,10 @@
 
     $cantidad = (int) ($inventario['quantity'] ?? 0);
     $minimo = (int) ($inventario['minimum_stock'] ?? 0);
-    $estadoStock = ! $inventario ? null : ($cantidad <= 0 ? 'agotado' : ($cantidad <= $minimo ? 'stock_bajo' : 'disponible'));
+    $maximo = $inventario['maximum_stock'] ?? null;
+    $sugerido = $inventario['suggested_quantity'] ?? null;
+    $estadoStock = $inventario['status'] ?? null;
     $nivel = ['agotado' => 'crit', 'stock_bajo' => 'warn', 'disponible' => 'ok'][$estadoStock] ?? 'ok';
-    $etiqueta = ['agotado' => 'Agotado', 'stock_bajo' => 'Stock bajo', 'disponible' => 'Disponible'][$estadoStock] ?? '';
     $tiposMov = ['entry' => 'Entrada', 'exit' => 'Salida', 'adjustment' => 'Ajuste'];
     $nivelMov = ['entry' => 'ok', 'exit' => 'info', 'adjustment' => 'warn'];
 @endphp
@@ -106,13 +107,25 @@
                         <h2 class="card__title" id="t-stock">Inventario</h2>
                         <p class="card__sub">Saldo actual de ms-inventory</p>
                     </div>
-                    <span class="badge badge--{{ $nivel }}">{{ $etiqueta }}</span>
+                    <x-semaforo :estado="$estadoStock" />
                 </div>
                 <div class="card__body">
                     <div class="stockbox stockbox--{{ $nivel }}">
                         <strong>{{ $dinero($cantidad) }}</strong>
-                        <span>unidades · mínimo {{ $dinero($minimo) }}@if (! empty($inventario['location'])) · {{ $inventario['location'] }}@endif</span>
+                        <span>unidades · mínimo {{ $dinero($minimo) }}@if ($maximo !== null) · máximo {{ $dinero($maximo) }}@endif @if (! empty($inventario['location'])) · {{ $inventario['location'] }}@endif</span>
                     </div>
+
+                    @if ($sugerido !== null)
+                        <div class="notice">
+                            <x-icon name="refresh" :size="20" />
+                            <span>Reposición sugerida: <b>{{ $dinero($sugerido) }}</b> unidades ({{ $dinero($maximo) }} − {{ $dinero($cantidad) }}).</span>
+                        </div>
+                    @elseif (in_array($estadoStock, ['stock_bajo', 'agotado'], true))
+                        <div class="notice">
+                            <x-icon name="alert" :size="20" />
+                            <span>Requiere reposición, pero falta definir el stock máximo para sugerir la cantidad.</span>
+                        </div>
+                    @endif
 
                     <form method="POST" action="{{ route('products.stock', $producto['id']) }}" class="form">
                         @csrf
@@ -130,7 +143,7 @@
                     <div class="card__head">
                         <div>
                             <h2 class="card__title" id="t-param">Parámetros de inventario</h2>
-                            <p class="card__sub">Define cuándo se considera stock bajo</p>
+                            <p class="card__sub">Definen el estado del stock y cuánto reponer</p>
                         </div>
                     </div>
                     <div class="card__body">
@@ -138,6 +151,7 @@
                             @csrf
                             @method('PUT')
                             <x-campo nombre="minimum_stock" etiqueta="Stock mínimo" tipo="number" min="0" step="1" :valor="$minimo" :requerido="true" />
+                            <x-campo nombre="maximum_stock" etiqueta="Stock máximo" tipo="number" min="1" step="1" :valor="$maximo" placeholder="Ej. 100" ayuda="Debe ser mayor que el mínimo. Se usa para sugerir cuánto reponer." />
                             <x-campo nombre="location" etiqueta="Ubicación en bodega" maxlength="255" :valor="$inventario['location'] ?? ''" placeholder="Ej. Estante A-3" />
                             <button type="submit" class="btn btn--ghost" style="width: 100%"><x-icon name="save" :size="17" /> Guardar parámetros</button>
                         </form>
@@ -159,7 +173,8 @@
                         @csrf
                         <x-errores-generales />
                         <x-campo nombre="quantity" etiqueta="Stock inicial" tipo="number" min="0" step="1" :requerido="true" placeholder="Ej. 50" />
-                        <x-campo nombre="minimum_stock" etiqueta="Stock mínimo" tipo="number" min="0" step="1" placeholder="Ej. 10" ayuda="Por debajo de este valor se marca como stock bajo." />
+                        <x-campo nombre="minimum_stock" etiqueta="Stock mínimo" tipo="number" min="0" step="1" placeholder="Ej. 10" ayuda="En este valor o por debajo se marca como stock bajo." />
+                        <x-campo nombre="maximum_stock" etiqueta="Stock máximo" tipo="number" min="1" step="1" placeholder="Ej. 100" ayuda="Debe ser mayor que el mínimo. Se usa para sugerir cuánto reponer." />
                         <x-campo nombre="location" etiqueta="Ubicación en bodega" maxlength="255" placeholder="Ej. Estante A-3" />
                         <button type="submit" class="btn btn--primary" style="width: 100%"><x-icon name="plus" :size="18" /> Registrar en inventario</button>
                     </form>

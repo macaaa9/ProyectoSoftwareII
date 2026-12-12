@@ -6,6 +6,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportesController;
+use App\Http\Controllers\ReposicionController;
 use App\Http\Controllers\UserController;
 
 // Ruta principal
@@ -44,6 +45,9 @@ Route::middleware(\App\Http\Middleware\EnsureApiToken::class)->group(function ()
     // Inventario (ms-reportes) y kardex (ms-auditoria)
     Route::get('/existencias', [ReportesController::class, 'existencias'])
         ->name('reportes.existencias');
+
+    Route::get('/reposicion', [ReposicionController::class, 'index'])
+        ->name('reposicion.index');
 
     Route::get('/kardex', [ReportesController::class, 'auditoria'])
         ->name('reportes.auditoria');

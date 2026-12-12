@@ -36,6 +36,11 @@ class ProductController extends Controller
             });
         }
 
+        // ?ids=1,2,3: datos de productos concretos. Una lista vacía no devuelve ninguno.
+        if ($request->has('ids')) {
+            $query->whereIn('id', array_filter(explode(',', (string) $request->query('ids')), 'ctype_digit'));
+        }
+
         if ($categoryId = $request->query('category_id')) {
             $query->where('category_id', $categoryId);
         }

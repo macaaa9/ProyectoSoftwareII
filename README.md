@@ -48,7 +48,7 @@ flowchart LR
 | **API Gateway** | Laravel (PHP 8.4) | Punto único de entrada; enruta hacia cada servicio | `/api/*` |
 | **ms-identity** | Laravel | Usuarios, roles y login con JWT | `/auth/login`, `/users`, `/roles` |
 | **ms-catalog** | Laravel | Categorías y productos | `/categories`, `/products` |
-| **ms-inventory** | Laravel | Stock y movimientos (entradas, salidas, ajustes) | `/inventory`, `/movements` |
+| **ms-inventory** | Laravel | Stock, mínimo y máximo, reposición sugerida y movimientos (entradas, salidas, ajustes) | `/inventory`, `/movements` |
 | **ms-purchase** | Laravel | Proveedores y órdenes de compra | `/suppliers`, `/purchase-orders` |
 | **ms-notifications** | Laravel | Registro y estado de notificaciones | `/notifications` |
 | **ms-auditoria** | Flask (Python 3.12) | Bitácora inmutable de operaciones (sin PUT ni DELETE) | `/auditoria` |
@@ -261,7 +261,8 @@ Aplicación Laravel + Bootstrap (`frontend/`) que consume **solo el API Gateway*
 |---|---|---|
 | Login | `POST /auth/login` (ms-identity) | RF08 |
 | Dashboard | Valor del inventario, unidades, % de quiebre, semáforo de stock, mayor rotación (`/reportes/dashboard`) y catálogo | RF14, RF09 |
-| Productos | Listado con búsqueda por nombre o código (`/products?q=`) | RF01, RF12 |
+| Productos | Listado con búsqueda por nombre o código (`/products?q=`), semáforo de stock y cantidad a reponer, con filtro por estado (`/inventory?status=`) | RF01, RF12, RF15, RF18 |
+| Reposición | Agotados o con stock bajo y cantidad sugerida: stock máximo − stock actual (`/inventory/replenishment`) | RF16, RF17, RF20 |
 | Existencias | Stock por producto y bodega, filtro por estado (`/reportes/existencias`) | RF04, RF05 |
 | Kardex | Quién, cuándo y qué movimiento se hizo (`/auditoria`) | RF10 |
 
@@ -280,7 +281,7 @@ El script usa Docker para compilar los estilos (Node) y servir la aplicación (P
 Con el rol **Administrator** el frontend permite gestionar, sin usar `curl`:
 
 - **Productos**: crear (con stock inicial opcional), editar, desactivar/reactivar y ver la ficha con su saldo y últimos movimientos.
-- **Inventario por producto**: registrar entradas, salidas y ajustes (queda el usuario en el Kardex) y definir el stock mínimo.
+- **Inventario por producto**: registrar entradas, salidas y ajustes (queda el usuario en el Kardex) y definir el stock mínimo y el máximo.
 - **Categorías**: crear, editar y asignar categoría padre.
 - **Usuarios**: crear administradores/vendedores, cambiar nombre, correo, rol o contraseña, y eliminar (no a uno mismo).
 
@@ -318,7 +319,7 @@ H=(-H "Content-Type: application/json" -H "Accept: application/json" -H "Authori
 # 2. Producto, inventario y una venta
 curl -s "${H[@]}" -X POST $G/categories -d '{"name":"Papelería"}'
 curl -s "${H[@]}" -X POST $G/products   -d '{"code":"P-0001","name":"Cuaderno argollado","category_id":1,"unit":"und","price":4500}'
-curl -s "${H[@]}" -X POST $G/inventory  -d '{"product_id":1,"quantity":50,"minimum_stock":10}'
+curl -s "${H[@]}" -X POST $G/inventory  -d '{"product_id":1,"quantity":50,"minimum_stock":10,"maximum_stock":100}'
 curl -s "${H[@]}" -X POST $G/inventory/1/movements -d '{"type":"exit","quantity":45,"description":"Venta mostrador"}'
 
 # Unos segundos después, el evento ya llegó por RabbitMQ:

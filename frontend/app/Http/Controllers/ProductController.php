@@ -18,14 +18,28 @@ class ProductController extends Controller
         $categoria = (int) $request->query('categoria', 0);
         $estado = $request->query('estado') === 'inactivos' ? 'inactivos' : 'activos';
 
+        $semaforo = $request->query('semaforo');
+        $semaforo = in_array($semaforo, ['disponible', 'stock_bajo', 'agotado'], true) ? $semaforo : null;
+
+        $base = ['q' => $q, 'categoria' => $categoria, 'estado' => $estado, 'semaforo' => $semaforo,
+            'categorias' => $this->listaCategorias($api), 'inventario' => null];
+
+        // El estado del stock lo conoce ms-inventory: se piden primero los productos que lo cumplen
+        $ids = null;
+        if ($semaforo) {
+            $enEstado = $this->inventarioPorProducto($api, ['status' => $semaforo]);
+            if ($enEstado === null) {
+                return view('products.index', $base + ['apiError' => true]);
+            }
+            $ids = implode(',', array_keys($enEstado)) ?: '0'; // 0: ningun producto
+        }
+
         $consulta = http_build_query(array_filter([
             'q' => $q,
             'category_id' => $categoria ?: null,
             'per_page' => 50,
             'page' => max(1, (int) $request->query('page', 1)),
-        ]) + ['active' => $estado === 'activos' ? 1 : 0]);
-
-        $base = ['q' => $q, 'categoria' => $categoria, 'estado' => $estado, 'categorias' => $this->listaCategorias($api)];
+        ]) + ['active' => $estado === 'activos' ? 1 : 0] + ($ids !== null ? ['ids' => $ids] : []));
 
         try {
             $response = $api->get('products?' . $consulta, session('api_token'));
@@ -37,9 +51,14 @@ class ProductController extends Controller
             return $this->volverAlLogin();
         }
 
+        $productos = $response->json('data') ?? [];
+        $base['inventario'] = $productos
+            ? $this->inventarioPorProducto($api, ['product_ids' => implode(',', array_column($productos, 'id'))])
+            : [];
+
         return view('products.index', $base + [
             'apiError' => ! $response->successful(),
-            'productos' => $response->json('data') ?? [],
+            'productos' => $productos,
             'pagina' => $response->json('current_page') ?? 1,
             'paginas' => $response->json('last_page') ?? 1,
             'total' => $response->json('total') ?? 0,
@@ -57,7 +76,7 @@ class ProductController extends Controller
      */
     public function store(Request $request, ApiService $api)
     {
-        $request->validate($this->reglasProducto(), $this->mensajes());
+        $request->validate($this->reglasProducto($request), $this->mensajes());
         $token = session('api_token');
 
         try {
@@ -78,6 +97,7 @@ class ProductController extends Controller
                 'product_id' => $id,
                 'quantity' => (int) $stock,
                 'minimum_stock' => $request->input('stock_minimo'),
+                'maximum_stock' => $request->input('stock_maximo'),
                 'location' => trim((string) $request->input('ubicacion')),
             ], fn ($v) => $v !== null && $v !== '');
 
@@ -162,7 +182,7 @@ class ProductController extends Controller
 
     public function update(int $id, Request $request, ApiService $api)
     {
-        $request->validate($this->reglasProducto(), $this->mensajes());
+        $request->validate($this->reglasProducto($request), $this->mensajes());
 
         try {
             $r = $api->put("products/{$id}", $this->datosProducto($request), session('api_token'));
@@ -214,6 +234,7 @@ class ProductController extends Controller
         $request->validate([
             'quantity' => ['required', 'integer', 'min:0'],
             'minimum_stock' => ['nullable', 'integer', 'min:0'],
+            'maximum_stock' => $this->reglaMaximo($request, 'minimum_stock'),
             'location' => ['nullable', 'string', 'max:255'],
         ], $this->mensajes());
 
@@ -221,6 +242,7 @@ class ProductController extends Controller
             'product_id' => $id,
             'quantity' => (int) $request->input('quantity'),
             'minimum_stock' => $request->input('minimum_stock'),
+            'maximum_stock' => $request->input('maximum_stock'),
             'location' => trim((string) $request->input('location')),
         ], fn ($v) => $v !== null && $v !== '');
 
@@ -242,11 +264,13 @@ class ProductController extends Controller
     {
         $request->validate([
             'minimum_stock' => ['required', 'integer', 'min:0'],
+            'maximum_stock' => $this->reglaMaximo($request, 'minimum_stock'),
             'location' => ['nullable', 'string', 'max:255'],
         ], $this->mensajes());
 
         $datos = [
             'minimum_stock' => (int) $request->input('minimum_stock'),
+            'maximum_stock' => $request->filled('maximum_stock') ? (int) $request->input('maximum_stock') : null,
             'location' => trim((string) $request->input('location')) ?: null,
         ];
 
@@ -300,7 +324,27 @@ class ProductController extends Controller
 
     // ------------------------------------------------------------------
 
-    private function reglasProducto(): array
+    // Inventario indexado por product_id; nulo si ms-inventory no responde
+    private function inventarioPorProducto(ApiService $api, array $filtros): ?array
+    {
+        try {
+            $r = $api->get('inventory?' . http_build_query($filtros), session('api_token'));
+        } catch (Throwable $e) {
+            return null;
+        }
+
+        return $r->successful() ? array_column($r->json('data') ?? [], null, 'product_id') : null;
+    }
+
+    // El máximo es opcional; si se indica, debe superar al mínimo (RF16). Sin mínimo, ms-inventory aplica 5.
+    private function reglaMaximo(Request $request, string $campoMinimo): array
+    {
+        $minimo = $request->filled($campoMinimo) ? (int) $request->input($campoMinimo) : 5;
+
+        return ['nullable', 'integer', 'gt:' . $minimo];
+    }
+
+    private function reglasProducto(Request $request): array
     {
         return [
             'code' => ['required', 'string', 'max:50'],
@@ -311,6 +355,7 @@ class ProductController extends Controller
             'price' => ['required', 'numeric', 'min:0'],
             'stock_inicial' => ['nullable', 'integer', 'min:0'],
             'stock_minimo' => ['nullable', 'integer', 'min:0'],
+            'stock_maximo' => $this->reglaMaximo($request, 'stock_minimo'),
             'ubicacion' => ['nullable', 'string', 'max:255'],
         ];
     }
@@ -333,6 +378,7 @@ class ProductController extends Controller
             'required' => 'Este campo es obligatorio.',
             'integer' => 'Debe ser un número entero.',
             'numeric' => 'Debe ser un número.',
+            'gt' => 'Debe ser mayor que el stock mínimo (:value).',
             'min' => 'El valor no puede ser menor que :min.',
             'max' => 'Es demasiado largo (máximo :max).',
             'in' => 'Valor no válido.',
