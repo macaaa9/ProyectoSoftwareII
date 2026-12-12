@@ -29,7 +29,7 @@ paths:
     post:
       tags: [Existencias]
       summary: Registrar un producto en inventario
-      description: "Solo Administrator."
+      description: "El stock inicial queda como un movimiento de entrada en la bodega principal. Solo Administrator."
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/InventarioNuevo" } } }

@@ -319,6 +319,7 @@ Se comprueba con `bash scripts/probar-jwt.sh` y con `php artisan test` en `gatew
 Sin token, o con un token inválido o expirado, el gateway responde **401** y la petición no llega al microservicio.
 El token lo firma ms-identity (HS256) y el gateway lo verifica con el mismo `JWT_SECRET` (Secret `laravel-secretos` en Kubernetes).
 Con un token válido, el gateway reenvía al microservicio `X-User-Id` y `X-User-Role`.
+Tras 5 contraseñas incorrectas seguidas con el mismo correo, el login responde **429** durante un minuto.
 
 ## Documentación de la API
 
