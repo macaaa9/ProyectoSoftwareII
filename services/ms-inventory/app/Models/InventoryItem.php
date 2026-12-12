@@ -43,6 +43,12 @@ class InventoryItem extends Model
         );
     }
 
+    // Reparto del total entre bodegas
+    public function stocks(): HasMany
+    {
+        return $this->hasMany(Stock::class, 'product_id', 'product_id')->orderBy('warehouse_id');
+    }
+
     public function getStatusAttribute(): string
     {
         if ($this->quantity <= 0) {

@@ -16,10 +16,11 @@ class ReportesController extends Controller
         $filtros = [
             'estado' => in_array($request->query('estado'), ['disponible', 'stock_bajo', 'agotado'], true)
                 ? $request->query('estado') : null,
+            'bodega' => ((int) $request->query('bodega')) ?: null,
             'q' => trim((string) $request->query('q', '')) ?: null,
         ];
 
-        return $this->listar($api, 'reportes/existencias', $filtros, $request, 'reportes.existencias');
+        return $this->listar($api, 'reportes/existencias', $filtros, $request, 'reportes.existencias', ['bodegas' => $this->listaBodegas($api)]);
     }
 
     /**
@@ -35,7 +36,7 @@ class ReportesController extends Controller
         return $this->listar($api, 'auditoria', $filtros, $request, 'reportes.auditoria');
     }
 
-    private function listar(ApiService $api, string $ruta, array $filtros, Request $request, string $vista)
+    private function listar(ApiService $api, string $ruta, array $filtros, Request $request, string $vista, array $extra = [])
     {
         $pagina = max(1, (int) $request->query('pagina', 1));
         $consulta = http_build_query(array_filter($filtros) + ['pagina' => $pagina, 'por_pagina' => 25]);
@@ -43,14 +44,14 @@ class ReportesController extends Controller
         try {
             $response = $api->get($ruta . '?' . $consulta, session('api_token'));
         } catch (Throwable $e) {
-            return view($vista, ['apiError' => true, 'filtros' => $filtros]);
+            return view($vista, $extra + ['apiError' => true, 'filtros' => $filtros]);
         }
 
         if ($this->tokenRechazado($response)) {
             return $this->volverAlLogin();
         }
 
-        return view($vista, [
+        return view($vista, $extra + [
             'apiError' => ! $response->successful(),
             'filtros' => $filtros,
             'filas' => $response->json('datos') ?? [],

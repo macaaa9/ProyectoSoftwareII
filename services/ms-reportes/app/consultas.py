@@ -148,6 +148,18 @@ def rotacion(desde, hasta, tipos_salida, limite=10):
 
 
 # ---------------- quiebres de stock ----------------
+def _productos_sin_stock():
+    return int(db.session.scalar(
+        select(func.count()).select_from(
+            _join_producto(select(E.producto_id).select_from(E))
+            .where(_solo_activos())
+            .group_by(E.producto_id)
+            .having(func.sum(E.cantidad) <= 0)
+            .subquery()
+        )
+    ) or 0)
+
+
 def quiebres(bodega=None):
     condiciones = [_solo_activos()]
     if bodega is not None:
@@ -157,21 +169,12 @@ def quiebres(bodega=None):
         _join_producto(select(E, P).select_from(E))
         .where(*condiciones, E.estado == "agotado").order_by(P.nombre)
     ).all()
-    sin_stock_total = db.session.scalar(
-        select(func.count()).select_from(
-            _join_producto(select(E.producto_id).select_from(E))
-            .where(_solo_activos())
-            .group_by(E.producto_id)
-            .having(func.sum(E.cantidad) <= 0)
-            .subquery()
-        )
-    )
     en_quiebre = len(filas)
     return {
         "registros_evaluados": total,
         "en_quiebre": en_quiebre,
         "porcentaje_quiebre": round(en_quiebre * 100 / total, 2) if total else 0.0,
-        "productos_sin_stock_en_ninguna_bodega": int(sin_stock_total or 0),
+        "productos_sin_stock_en_ninguna_bodega": _productos_sin_stock(),
         "datos": [{
             "producto_id": e.producto_id,
             "codigo": p.codigo if p else None,
@@ -184,14 +187,16 @@ def quiebres(bodega=None):
 
 # ---------------- semáforo y dashboard ----------------
 def resumen_semaforo():
+    """Cuenta productos, no bodegas: uno está agotado solo si no tiene unidades en ninguna."""
     filas = db.session.execute(
-        _join_producto(select(E.estado, func.count()).select_from(E))
-        .where(_solo_activos()).group_by(E.estado)
+        _join_producto(select(E.estado, func.count(E.producto_id.distinct())).select_from(E))
+        .where(_solo_activos(), E.cantidad > 0).group_by(E.estado)
     ).all()
     resumen = {"disponible": 0, "stock_bajo": 0, "agotado": 0}
     for estado, n in filas:
         if estado in resumen:
             resumen[estado] = int(n)
+    resumen["agotado"] = _productos_sin_stock()
     return resumen
 
 

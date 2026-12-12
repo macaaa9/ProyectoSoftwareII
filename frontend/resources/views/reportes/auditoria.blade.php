@@ -6,9 +6,9 @@
 @section('content')
 
 @php
-    $tipos = ['ENTRADA' => 'Entrada', 'SALIDA' => 'Salida', 'AJUSTE' => 'Ajuste', 'RECEPCION_MERCANCIA' => 'Recepción de mercancía', 'DEVOLUCION_CLIENTE' => 'Devolución de cliente', 'DEVOLUCION_PROVEEDOR' => 'Devolución a proveedor',
+    $tipos = ['ENTRADA' => 'Entrada', 'SALIDA' => 'Salida', 'AJUSTE' => 'Ajuste', 'TRASLADO' => 'Traslado entre bodegas', 'RECEPCION_MERCANCIA' => 'Recepción de mercancía', 'DEVOLUCION_CLIENTE' => 'Devolución de cliente', 'DEVOLUCION_PROVEEDOR' => 'Devolución a proveedor',
         'ORDEN_CREADA' => 'Orden creada', 'ORDEN_ENVIADA' => 'Orden enviada', 'ORDEN_CANCELADA' => 'Orden cancelada'];
-    $nivelTipo = ['ENTRADA' => 'ok', 'RECEPCION_MERCANCIA' => 'ok', 'DEVOLUCION_CLIENTE' => 'ok', 'SALIDA' => 'info', 'AJUSTE' => 'warn', 'DEVOLUCION_PROVEEDOR' => 'crit'];
+    $nivelTipo = ['ENTRADA' => 'ok', 'RECEPCION_MERCANCIA' => 'ok', 'DEVOLUCION_CLIENTE' => 'ok', 'SALIDA' => 'info', 'TRASLADO' => 'info', 'AJUSTE' => 'warn', 'DEVOLUCION_PROVEEDOR' => 'crit'];
     $hayFiltros = ! empty($filtros['producto']) || ! empty($filtros['tipo']);
 @endphp
 

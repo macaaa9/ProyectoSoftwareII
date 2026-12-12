@@ -7,6 +7,7 @@
 
 @php
     $q = $filtros['q'] ?? '';
+    $bodega = $filtros['bodega'] ?? null;
     $estadoActual = $filtros['estado'] ?? null;
     $pestanas = ['' => 'Todos', 'disponible' => 'Disponible', 'stock_bajo' => 'Stock bajo', 'agotado' => 'Agotado'];
     $etiquetas = ['disponible' => 'Disponible', 'stock_bajo' => 'Stock bajo', 'agotado' => 'Agotado'];
@@ -23,7 +24,7 @@
 
     <div class="segmented" role="group" aria-label="Filtrar por estado">
         @foreach ($pestanas as $valor => $texto)
-            <a href="{{ route('reportes.existencias', array_filter(['q' => $q ?: null, 'estado' => $valor ?: null])) }}"
+            <a href="{{ route('reportes.existencias', array_filter(['q' => $q ?: null, 'estado' => $valor ?: null, 'bodega' => $bodega])) }}"
                class="{{ ($estadoActual ?? '') === $valor ? 'is-on' : '' }}"
                @if (($estadoActual ?? '') === $valor) aria-current="true" @endif>{{ $texto }}</a>
         @endforeach
@@ -35,8 +36,20 @@
         <input type="search" name="q" value="{{ $q }}" class="input" placeholder="Buscar por nombre o código">
     </label>
 
+    @if (count($bodegas) > 1)
+        <label>
+            <span class="sr-only">Bodega</span>
+            <select name="bodega" class="select">
+                <option value="">Todas las bodegas</option>
+                @foreach ($bodegas as $id => $nombre)
+                    <option value="{{ $id }}" @selected((int) $bodega === (int) $id)>{{ $nombre }}</option>
+                @endforeach
+            </select>
+        </label>
+    @endif
+
     <div class="toolbar__end">
-        @if ($q || $estadoActual)
+        @if ($q || $estadoActual || $bodega)
             <a href="{{ route('reportes.existencias') }}" class="btn btn--ghost">Limpiar</a>
         @endif
         <button type="submit" class="btn btn--primary">Filtrar</button>
@@ -78,7 +91,7 @@
                                 <tr>
                                     <td><span class="code">{{ $f['codigo'] ?? '-' }}</span></td>
                                     <td class="cell-name">{{ $f['nombre'] ?? '-' }}</td>
-                                    <td class="cell-muted">{{ isset($f['bodega_id']) ? 'Bodega ' . $f['bodega_id'] : '-' }}</td>
+                                    <td class="cell-muted">{{ isset($f['bodega_id']) ? ($bodegas[$f['bodega_id']] ?? 'Bodega ' . $f['bodega_id']) : '-' }}</td>
                                     <td class="r cell-name">{{ $dinero($f['cantidad'] ?? 0) }}</td>
                                     <td><span class="badge badge--{{ $nivel }}">{{ $etiquetas[$estado] ?? str_replace('_', ' ', $estado ?: '-') }}</span></td>
                                     <td class="r">$ {{ $dinero($f['precio'] ?? 0) }}</td>

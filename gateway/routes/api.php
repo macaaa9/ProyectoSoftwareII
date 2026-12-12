@@ -75,6 +75,7 @@ Route::middleware('jwt')->group(function () {
     Route::get('/purchase-orders/{any?}', [ProxyController::class, 'purchase'])->where('any', '.*');
 
     Route::get('/inventory/{any?}', [ProxyController::class, 'inventory'])->where('any', '.*');
+    Route::get('/warehouses/{any?}', [ProxyController::class, 'inventory'])->where('any', '.*');
     Route::get('/movements/{any?}', [ProxyController::class, 'inventory'])->where('any', '.*');
 
     // Es una consulta, aunque use POST para enviar la lista de productos
@@ -89,6 +90,7 @@ Route::middleware('jwt')->group(function () {
     // ======================================
 
     Route::post('/inventory/{productId}/movements', [ProxyController::class, 'inventory']);
+    Route::post('/inventory/{productId}/transfers', [ProxyController::class, 'inventory']);
     Route::patch('/notifications/{id}/read', [ProxyController::class, 'notifications']);
 
 
@@ -116,6 +118,8 @@ Route::middleware('jwt')->group(function () {
 
         // Alta en inventario y parametros (stock minimo, ubicacion)
         Route::match($escritura, '/inventory/{any?}', [ProxyController::class, 'inventory'])->where('any', '.*');
+
+        Route::match($escritura, '/warehouses/{any?}', [ProxyController::class, 'inventory'])->where('any', '.*');
 
         Route::match($escritura, '/notifications/{any?}', [ProxyController::class, 'notifications'])->where('any', '.*');
 

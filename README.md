@@ -49,7 +49,7 @@ flowchart LR
 | **API Gateway** | Laravel (PHP 8.4) | Punto único de entrada; enruta hacia cada servicio | `/api/*` |
 | **ms-identity** | Laravel | Usuarios, roles y login con JWT | `/auth/login`, `/users`, `/roles` |
 | **ms-catalog** | Laravel | Categorías y productos | `/categories`, `/products` |
-| **ms-inventory** | Laravel | Stock, mínimo y máximo, reposición sugerida y movimientos (entradas, salidas, ajustes) | `/inventory`, `/movements` |
+| **ms-inventory** | Laravel | Stock, mínimo y máximo, reposición sugerida, bodegas y movimientos (entradas, salidas, ajustes, traslados) | `/inventory`, `/movements`, `/warehouses` |
 | **ms-purchase** | Laravel | Proveedores y órdenes de compra | `/suppliers`, `/purchase-orders` |
 | **ms-notifications** | Laravel | Registro y estado de notificaciones | `/notifications` |
 | **ms-auditoria** | Flask (Python 3.12) | Bitácora inmutable de operaciones (sin PUT ni DELETE) | `/auditoria` |
@@ -268,7 +268,8 @@ Aplicación Laravel + Bootstrap (`frontend/`) que consume **solo el API Gateway*
 | Dashboard | Valor del inventario, unidades, % de quiebre, semáforo de stock, mayor rotación (`/reportes/dashboard`) y catálogo | RF14, RF09 |
 | Productos | Listado con búsqueda por nombre o código (`/products?q=`), semáforo de stock y cantidad a reponer, con filtro por categoría, proveedor y estado (`/inventory?status=`) | RF01, RF12, RF15, RF18 |
 | Reposición | Agotados o con stock bajo y cantidad sugerida: stock máximo − stock actual (`/inventory/replenishment`) | RF16, RF17, RF20 |
-| Existencias | Stock por producto y bodega, filtro por estado (`/reportes/existencias`) | RF04, RF05 |
+| Existencias | Stock por producto y bodega, filtro por estado y bodega (`/reportes/existencias`) | RF04, RF05 |
+| Bodegas | Crear, editar, desactivar y ver su stock (`/warehouses`). Los traslados se hacen en la ficha del producto (`/inventory/{id}/transfers`) | RF04, RF05 |
 | Órdenes de compra | Crear (también con lo sugerido en Reposición), enviar, recibir mercancía completa o por partes y devolver al proveedor (`/purchase-orders`) | RF06, RF13 |
 | Proveedores | Buscar, crear, editar, dar de baja y asociar productos (`/suppliers`, `/products?supplier_id=`) | RF03 |
 | Kardex | Quién, cuándo y qué movimiento se hizo (`/auditoria`) | RF10 |
@@ -293,11 +294,12 @@ Con el rol **Administrator** el frontend permite gestionar, sin usar `curl`:
 
 - **Productos**: crear (con stock inicial opcional), editar, desactivar/reactivar y ver la ficha con su saldo y últimos movimientos.
 - **Inventario por producto**: registrar entradas, salidas, ajustes y devoluciones de clientes (queda el usuario en el Kardex) y definir el stock mínimo y el máximo.
+- **Bodegas**: crear, editar y desactivar las que están vacías. La principal no se puede desactivar: por ella entran las compras y salen las devoluciones a proveedor.
 - **Categorías**: crear, editar, asignar categoría padre (sin formar ciclos) y eliminar las que no tienen productos ni subcategorías.
 - **Usuarios**: crear, cambiar nombre, correo, rol o contraseña, inactivar o reactivar, y eliminar (no a uno mismo). Un usuario inactivo no puede iniciar sesión. Siempre debe quedar al menos un administrador activo.
 - **Roles**: crear, editar y eliminar. `Administrator` y `Seller` no se renombran ni se eliminan, porque el gateway decide los permisos por el nombre; un rol nuevo tiene los mismos permisos que `Seller`.
 
-El rol **Seller** puede consultar el catálogo y registrar movimientos de stock; no ve las acciones de administración y el gateway se las rechaza con 403.
+El rol **Seller** puede consultar el catálogo y registrar movimientos de stock y traslados entre bodegas; no ve las acciones de administración y el gateway se las rechaza con 403.
 Para cargar un catálogo realista de demostración: `python3 scripts/sembrar-catalogo-demo.py --gateway "$(minikube service gateway -n papiers --url)"`.
 
 ## Autenticación y autorización

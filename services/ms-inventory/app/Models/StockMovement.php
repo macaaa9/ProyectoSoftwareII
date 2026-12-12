@@ -11,8 +11,13 @@ class StockMovement extends Model
     public const DEVOLUCION_CLIENTE = 'customer_return';
     public const DEVOLUCION_PROVEEDOR = 'supplier_return';
 
+    // Cambia el stock de bodega; el total del producto queda igual (RF04, RF05)
+    public const TRASLADO = 'transfer';
+
     protected $fillable = [
         'product_id',
+        'warehouse_id',
+        'destination_warehouse_id',
         'type',
         'concept',
         'quantity',
@@ -27,6 +32,8 @@ class StockMovement extends Model
 
     protected $casts = [
         'product_id' => 'integer',
+        'warehouse_id' => 'integer',
+        'destination_warehouse_id' => 'integer',
         'quantity' => 'integer',
         'previous_stock' => 'integer',
         'new_stock' => 'integer',

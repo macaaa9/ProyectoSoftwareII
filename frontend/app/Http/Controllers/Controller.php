@@ -117,6 +117,18 @@ abstract class Controller
         return $proveedores;
     }
 
+    /** Bodegas [id => nombre], todas o solo las activas; vacio si ms-inventory falla. */
+    protected function listaBodegas(ApiService $api, bool $soloActivas = false): array
+    {
+        try {
+            $r = $api->get('warehouses' . ($soloActivas ? '?active=1' : ''), session('api_token'));
+
+            return array_column($r->json('data') ?? [], 'name', 'id');
+        } catch (Throwable $e) {
+            return [];
+        }
+    }
+
     /** Categorias del catalogo; si el servicio falla devuelve una lista vacia. */
     protected function listaCategorias(ApiService $api): array
     {

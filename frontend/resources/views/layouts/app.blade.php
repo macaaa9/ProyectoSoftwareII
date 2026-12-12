@@ -15,7 +15,8 @@
             ['ruta' => 'categories.index', 'activo' => 'categories.*', 'texto' => 'Categorías', 'icono' => 'tag'],
         ],
         'Inventario' => [
-            ['ruta' => 'reportes.existencias', 'activo' => 'reportes.existencias', 'texto' => 'Existencias', 'icono' => 'warehouse'],
+            ['ruta' => 'reportes.existencias', 'activo' => 'reportes.existencias', 'texto' => 'Existencias', 'icono' => 'package'],
+            ['ruta' => 'bodegas.index', 'activo' => 'bodegas.*', 'texto' => 'Bodegas', 'icono' => 'warehouse'],
             ['ruta' => 'reposicion.index', 'activo' => 'reposicion.*', 'texto' => 'Reposición', 'icono' => 'refresh'],
             ['ruta' => 'reportes.auditoria', 'activo' => 'reportes.auditoria', 'texto' => 'Kardex (auditoría)', 'icono' => 'clipboard'],
         ],

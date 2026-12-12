@@ -3,7 +3,7 @@ info:
   title: ms-inventory · Papiers
   version: 1.0.0
   description: |
-    Existencias, semáforo, reposición y movimientos de stock (RF04, RF13, RF15 a RF20).
+    Existencias, semáforo, reposición y movimientos de stock (RF04, RF05, RF13, RF15 a RF20).
     Cada movimiento publica MovimientoRegistrado, que consumen ms-auditoria y ms-reportes.
     En estas rutas `{productId}` es el id del producto en ms-catalog.
     Se usa a través del API Gateway. Salvo donde se indica, exige el token que entrega `POST /auth/login`.
@@ -77,7 +77,7 @@ paths:
     post:
       tags: [Movimientos]
       summary: Aplicar una recepción o una devolución a proveedor
-      description: "La usa ms-purchase. Aplica todos los productos o ninguno. Si el operation_id ya se aplicó responde 200 con repeated en true. Solo Administrator."
+      description: "La usa ms-purchase. Entra y sale por la bodega principal. Aplica todos los productos o ninguno. Si el operation_id ya se aplicó responde 200 con repeated en true. Solo Administrator."
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/Operacion" } } }
@@ -134,6 +134,96 @@ paths:
         "401": { $ref: "#/components/responses/NoAutenticado" }
         "404": { $ref: "#/components/responses/NoExiste" }
         "422": { $ref: "#/components/responses/Invalido" }
+  /inventory/{productId}/transfers:
+    post:
+      tags: [Bodegas]
+      summary: Trasladar unidades de una bodega a otra
+      description: "El total del producto no cambia. 422 también si la bodega de origen no tiene suficientes unidades."
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Traslado" } } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, inventory, movement], properties: { success: { type: boolean }, message: { type: string }, inventory: { $ref: "#/components/schemas/Inventario" }, movement: { $ref: "#/components/schemas/Movimiento" } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /warehouses:
+    get:
+      tags: [Bodegas]
+      summary: Listar bodegas con sus unidades
+      parameters:
+        - { name: active, in: query, schema: { type: integer, enum: [0, 1] }, description: "Sin él, todas" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { type: array, items: { $ref: "#/components/schemas/Bodega" } } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+    post:
+      tags: [Bodegas]
+      summary: Crear una bodega
+      description: "Solo Administrator."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/BodegaNueva" } } }
+      responses:
+        "201":
+          description: Creada
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { $ref: "#/components/schemas/Bodega" } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /warehouses/{id}:
+    get:
+      tags: [Bodegas]
+      summary: Consultar una bodega y las unidades de cada producto
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { $ref: "#/components/schemas/Bodega" } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+    put:
+      tags: [Bodegas]
+      summary: Editar, desactivar o reactivar una bodega
+      description: "Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/BodegaCambios" } } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { $ref: "#/components/schemas/Bodega" } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+        "409":
+          description: Es la principal o todavía tiene unidades
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+        "422": { $ref: "#/components/responses/Invalido" }
+    delete:
+      tags: [Bodegas]
+      summary: Desactivar una bodega vacía
+      description: "No se borra: sus movimientos la siguen citando. Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200":
+          description: Desactivada
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { $ref: "#/components/schemas/Bodega" } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+        "409":
+          description: Es la principal o todavía tiene unidades
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
   /movements:
     get:
       tags: [Movimientos]
@@ -236,6 +326,10 @@ components:
         maximum_stock: { type: integer, nullable: true }
         location: { type: string, nullable: true }
         status: { type: string, enum: [disponible, stock_bajo, agotado], description: "Verde: stock > mínimo. Amarillo: entre 1 y el mínimo. Rojo: 0" }
+        warehouses:
+          type: array
+          description: Reparto por bodega. Solo al consultar un producto
+          items: { type: object, properties: { warehouse_id: { type: integer }, name: { type: string }, quantity: { type: integer } } }
         suggested_quantity: { type: integer, nullable: true, description: "Stock máximo - stock actual. Nulo si no requiere reposición o no tiene máximo" }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
@@ -266,7 +360,9 @@ components:
       properties:
         id: { type: integer }
         product_id: { type: integer }
-        type: { type: string, enum: [entry, exit, adjustment] }
+        type: { type: string, enum: [entry, exit, adjustment, transfer] }
+        warehouse_id: { type: integer, nullable: true, description: "Bodega; en un traslado, la de origen" }
+        destination_warehouse_id: { type: integer, nullable: true, description: Solo en traslados }
         concept: { type: string, nullable: true, description: "purchase_receipt, customer_return o supplier_return; nulo si fue manual" }
         quantity: { type: integer }
         previous_stock: { type: integer }
@@ -278,12 +374,51 @@ components:
         operation_id: { type: string, format: uuid, nullable: true }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    Bodega:
+      type: object
+      required: [id, name, active, main]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        location: { type: string, nullable: true }
+        active: { type: boolean }
+        main: { type: boolean, description: "Principal: la que se usa cuando no se indica una, y en compras" }
+        products_count: { type: integer, description: Productos con unidades }
+        units: { type: integer, nullable: true, description: Unidades en total }
+        stocks:
+          type: array
+          description: Solo al consultar una bodega
+          items: { type: object, properties: { product_id: { type: integer }, quantity: { type: integer } } }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    BodegaCambios:
+      type: object
+      properties:
+        name: { type: string, maxLength: 255, description: Único, example: Bodega norte }
+        location: { type: string, nullable: true, maxLength: 255, example: "Calle 10 # 20-30" }
+        active: { type: boolean }
+    BodegaNueva:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 255, description: Único, example: Bodega norte }
+        location: { type: string, nullable: true, maxLength: 255 }
+    Traslado:
+      type: object
+      required: [from_warehouse_id, to_warehouse_id, quantity]
+      properties:
+        from_warehouse_id: { type: integer, example: 1 }
+        to_warehouse_id: { type: integer, example: 2 }
+        quantity: { type: integer, minimum: 1, example: 20 }
+        description: { type: string, nullable: true, maxLength: 255 }
+        reference: { type: string, nullable: true, maxLength: 100 }
     MovimientoNuevo:
       type: object
       required: [type, quantity]
       properties:
         type: { type: string, enum: [entry, exit, adjustment, customer_return] }
-        quantity: { type: integer, minimum: 0, description: "Mínimo 1. En un ajuste es el stock final, no la diferencia, y puede ser 0", example: 5 }
+        quantity: { type: integer, minimum: 0, description: "Mínimo 1. En un ajuste es el stock final de la bodega, no la diferencia, y puede ser 0", example: 5 }
+        warehouse_id: { type: integer, nullable: true, description: "Sin ella, la bodega principal" }
         description: { type: string, maxLength: 255, description: Obligatoria en customer_return, example: Venta mostrador }
         reference_id: { type: integer, nullable: true }
         reference: { type: string, nullable: true, maxLength: 100 }

@@ -56,6 +56,7 @@ class AutorizacionPorRolTest extends TestCase
             'POST purchase-orders/1/receipts', 'POST purchase-orders/1/returns', 'POST purchase-orders/1/confirm-pending',
             'POST inventory/operations',
             'POST inventory', 'PUT inventory/1',
+            'POST warehouses', 'PUT warehouses/1', 'DELETE warehouses/1',
             'POST notifications', 'PATCH notifications/1/sent', 'DELETE notifications/1',
         ]);
     }
@@ -67,6 +68,7 @@ class AutorizacionPorRolTest extends TestCase
             'GET products', 'GET products/1', 'GET products/1/movements', 'GET categories', 'GET categories/1',
             'GET suppliers', 'GET suppliers/1', 'GET purchase-orders', 'GET purchase-orders/1',
             'GET inventory', 'GET inventory/low-stock', 'GET movements', 'GET movements/1',
+            'GET warehouses', 'GET warehouses/1', 'POST inventory/1/transfers',
             'POST inventory/1/movements', 'POST inventory/check-availability',
             'GET notifications', 'PATCH notifications/1/read',
             'GET auditoria', 'GET reportes/dashboard',

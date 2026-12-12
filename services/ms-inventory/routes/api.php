@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\StockMovementController;
+use App\Http\Controllers\WarehouseController;
 
 Route::get('/health', function () {
     return response()->json([
@@ -42,6 +43,16 @@ Route::post('/inventory/{productId}/movements', [
     InventoryController::class,
     'moveStock'
 ]);
+
+// Traslado entre bodegas
+Route::post('/inventory/{productId}/transfers', [InventoryController::class, 'transfer']);
+
+// Bodegas
+Route::get('/warehouses', [WarehouseController::class, 'index']);
+Route::post('/warehouses', [WarehouseController::class, 'store']);
+Route::get('/warehouses/{id}', [WarehouseController::class, 'show'])->whereNumber('id');
+Route::put('/warehouses/{id}', [WarehouseController::class, 'update'])->whereNumber('id');
+Route::delete('/warehouses/{id}', [WarehouseController::class, 'destroy'])->whereNumber('id');
 
 // Movimientos
 Route::get('/movements', [StockMovementController::class, 'index']);

@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BodegaController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OrdenController;
@@ -48,6 +49,11 @@ Route::middleware(\App\Http\Middleware\EnsureApiToken::class)->group(function ()
 
     // Movimientos de stock de un producto
     Route::post('/products/{id}/stock', [ProductController::class, 'moveStock'])->whereNumber('id')->name('products.stock');
+    Route::post('/products/{id}/traslado', [ProductController::class, 'transferStock'])->whereNumber('id')->name('products.transfer');
+
+    // Bodegas (ms-inventory)
+    Route::get('/bodegas', [BodegaController::class, 'index'])->name('bodegas.index');
+    Route::get('/bodegas/{id}', [BodegaController::class, 'show'])->whereNumber('id')->name('bodegas.show');
 
     // Categorias
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
@@ -78,6 +84,12 @@ Route::middleware(\App\Http\Middleware\EnsureApiToken::class)->group(function ()
         Route::post('/products/{id}/activar', [ProductController::class, 'activate'])->whereNumber('id')->name('products.activate');
         Route::post('/products/{id}/inventario', [ProductController::class, 'registerInventory'])->whereNumber('id')->name('products.inventory.store');
         Route::put('/products/{id}/inventario', [ProductController::class, 'updateInventory'])->whereNumber('id')->name('products.inventory.update');
+
+        Route::post('/bodegas', [BodegaController::class, 'store'])->name('bodegas.store');
+        Route::get('/bodegas/{id}/edit', [BodegaController::class, 'edit'])->whereNumber('id')->name('bodegas.edit');
+        Route::put('/bodegas/{id}', [BodegaController::class, 'update'])->whereNumber('id')->name('bodegas.update');
+        Route::delete('/bodegas/{id}', [BodegaController::class, 'destroy'])->whereNumber('id')->name('bodegas.destroy');
+        Route::post('/bodegas/{id}/activar', [BodegaController::class, 'activate'])->whereNumber('id')->name('bodegas.activate');
 
         Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
         Route::get('/categories/{id}/edit', [CategoryController::class, 'edit'])->whereNumber('id')->name('categories.edit');
