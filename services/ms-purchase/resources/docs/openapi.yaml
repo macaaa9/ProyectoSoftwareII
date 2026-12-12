@@ -43,7 +43,8 @@ paths:
   /suppliers/{id}:
     get:
       tags: [Proveedores]
-      summary: Consultar un proveedor y sus productos
+      summary: Consultar un proveedor
+      description: "Sus productos se consultan con GET /products?supplier_id={id}."
       parameters:
         - { $ref: "#/components/parameters/id" }
       responses:
@@ -80,26 +81,6 @@ paths:
         "401": { $ref: "#/components/responses/NoAutenticado" }
         "403": { $ref: "#/components/responses/SinPermiso" }
         "404": { $ref: "#/components/responses/NoExiste" }
-  /suppliers/{id}/products:
-    post:
-      tags: [Proveedores]
-      summary: Asociar productos a un proveedor
-      description: "Cada producto debe existir y estar activo en ms-catalog. Solo Administrator."
-      parameters:
-        - { $ref: "#/components/parameters/id" }
-      requestBody:
-        required: true
-        content: { application/json: { schema: { type: object, required: [product_ids], properties: { product_ids: { type: array, minItems: 1, items: { type: integer }, example: [1, 2] } } } } }
-      responses:
-        "200":
-          description: Correcto
-          content: { application/json: { schema: { $ref: "#/components/schemas/Proveedor" } } }
-        "401": { $ref: "#/components/responses/NoAutenticado" }
-        "403": { $ref: "#/components/responses/SinPermiso" }
-        "404": { $ref: "#/components/responses/NoExiste" }
-        "422": { $ref: "#/components/responses/Invalido" }
-        "502": { $ref: "#/components/responses/NoDisponible" }
-        "503": { $ref: "#/components/responses/NoDisponible" }
   /purchase-orders:
     get:
       tags: [Órdenes de compra]
@@ -277,16 +258,6 @@ components:
         phone: { type: string, nullable: true }
         email: { type: string, nullable: true }
         active: { type: boolean }
-        supplier_products_count: { type: integer, description: Solo en el listado }
-        supplier_products:
-          type: array
-          description: Productos asociados. Solo en el detalle
-          items:
-            type: object
-            properties:
-              id: { type: integer }
-              supplier_id: { type: integer }
-              product_id: { type: integer }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
     ProveedorDatos:

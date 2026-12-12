@@ -61,6 +61,7 @@ Route::middleware(\App\Http\Middleware\EnsureApiToken::class)->group(function ()
 
     // Compras (ms-purchase)
     Route::get('/proveedores', [ProveedorController::class, 'index'])->name('proveedores.index');
+    Route::get('/proveedores/{id}', [ProveedorController::class, 'show'])->whereNumber('id')->name('proveedores.show');
     Route::get('/ordenes', [OrdenController::class, 'index'])->name('ordenes.index');
     Route::get('/ordenes/{id}', [OrdenController::class, 'show'])->whereNumber('id')->name('ordenes.show');
 
@@ -84,6 +85,12 @@ Route::middleware(\App\Http\Middleware\EnsureApiToken::class)->group(function ()
         Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->whereNumber('id')->name('categories.destroy');
 
         Route::post('/proveedores', [ProveedorController::class, 'store'])->name('proveedores.store');
+        Route::get('/proveedores/{id}/edit', [ProveedorController::class, 'edit'])->whereNumber('id')->name('proveedores.edit');
+        Route::put('/proveedores/{id}', [ProveedorController::class, 'update'])->whereNumber('id')->name('proveedores.update');
+        Route::delete('/proveedores/{id}', [ProveedorController::class, 'destroy'])->whereNumber('id')->name('proveedores.destroy');
+        Route::post('/proveedores/{id}/activar', [ProveedorController::class, 'activate'])->whereNumber('id')->name('proveedores.activate');
+        Route::post('/proveedores/{id}/productos', [ProveedorController::class, 'attachProduct'])->whereNumber('id')->name('proveedores.products.attach');
+        Route::delete('/proveedores/{id}/productos/{producto}', [ProveedorController::class, 'detachProduct'])->whereNumber(['id', 'producto'])->name('proveedores.products.detach');
 
         Route::get('/ordenes/create', [OrdenController::class, 'create'])->name('ordenes.create');
         Route::post('/ordenes', [OrdenController::class, 'store'])->name('ordenes.store');

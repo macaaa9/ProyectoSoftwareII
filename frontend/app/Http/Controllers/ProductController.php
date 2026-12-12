@@ -10,19 +10,21 @@ class ProductController extends Controller
 {
     /**
      * Listado de productos de ms-catalog con busqueda por nombre o codigo (RF12),
-     * filtro por categoria y por estado (activos / inactivos).
+     * filtro por categoria, proveedor y estado (activos / inactivos).
      */
     public function index(Request $request, ApiService $api)
     {
         $q = trim((string) $request->query('q', ''));
         $categoria = (int) $request->query('categoria', 0);
+        $proveedor = (int) $request->query('proveedor', 0);
         $estado = $request->query('estado') === 'inactivos' ? 'inactivos' : 'activos';
 
         $semaforo = $request->query('semaforo');
         $semaforo = in_array($semaforo, ['disponible', 'stock_bajo', 'agotado'], true) ? $semaforo : null;
 
         $base = ['q' => $q, 'categoria' => $categoria, 'estado' => $estado, 'semaforo' => $semaforo,
-            'categorias' => $this->listaCategorias($api), 'inventario' => null];
+            'proveedor' => $proveedor, 'categorias' => $this->listaCategorias($api),
+            'proveedores' => $this->listaProveedores($api, $proveedor ?: null), 'inventario' => null];
 
         // El estado del stock lo conoce ms-inventory: se piden primero los productos que lo cumplen
         $ids = null;
@@ -37,6 +39,7 @@ class ProductController extends Controller
         $consulta = http_build_query(array_filter([
             'q' => $q,
             'category_id' => $categoria ?: null,
+            'supplier_id' => $proveedor ?: null,
             'per_page' => 50,
             'page' => max(1, (int) $request->query('page', 1)),
         ]) + ['active' => $estado === 'activos' ? 1 : 0] + ($ids !== null ? ['ids' => $ids] : []));
@@ -67,7 +70,7 @@ class ProductController extends Controller
 
     public function create(ApiService $api)
     {
-        return view('products.create', ['categorias' => $this->listaCategorias($api)]);
+        return view('products.create', ['categorias' => $this->listaCategorias($api), 'proveedores' => $this->listaProveedores($api)]);
     }
 
     /**
@@ -141,8 +144,13 @@ class ProductController extends Controller
 
         $inventario = null;
         $movimientos = [];
+        $proveedor = null;
 
         try {
+            if ($producto->json('supplier_id')) {
+                $proveedor = $api->get('suppliers/' . $producto->json('supplier_id'), $token)->json('name');
+            }
+
             $inv = $api->get("inventory/{$id}", $token);
             $inventario = $inv->successful() ? $inv->json('data') : null;
 
@@ -156,6 +164,7 @@ class ProductController extends Controller
 
         return view('products.show', [
             'producto' => $producto->json(),
+            'proveedor' => $proveedor,
             'inventario' => $inventario,
             'movimientos' => $movimientos,
         ]);
@@ -177,7 +186,11 @@ class ProductController extends Controller
             return redirect()->route('products.index')->with('error', 'El producto no existe o no se pudo consultar.');
         }
 
-        return view('products.edit', ['producto' => $r->json(), 'categorias' => $this->listaCategorias($api)]);
+        return view('products.edit', [
+            'producto' => $r->json(),
+            'categorias' => $this->listaCategorias($api),
+            'proveedores' => $this->listaProveedores($api, $r->json('supplier_id')),
+        ]);
     }
 
     public function update(int $id, Request $request, ApiService $api)
@@ -353,6 +366,7 @@ class ProductController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'category_id' => ['required', 'integer'],
+            'supplier_id' => ['nullable', 'integer'],
             'unit' => ['required', 'string', 'max:30'],
             'price' => ['required', 'numeric', 'min:0'],
             'stock_inicial' => ['nullable', 'integer', 'min:0'],
@@ -369,6 +383,7 @@ class ProductController extends Controller
             'name' => trim((string) $request->input('name')),
             'description' => trim((string) $request->input('description')) ?: null,
             'category_id' => (int) $request->input('category_id'),
+            'supplier_id' => $request->filled('supplier_id') ? (int) $request->input('supplier_id') : null,
             'unit' => trim((string) $request->input('unit')),
             'price' => $request->input('price'),
         ];

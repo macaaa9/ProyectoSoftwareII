@@ -38,7 +38,7 @@ flowchart LR
 
 - **Un solo punto de entrada:** solo el gateway publica un puerto (`8000`). Los microservicios no son alcanzables desde fuera de Docker.
 - **Base de datos por servicio:** cada microservicio tiene su propio MySQL.
-- **Comunicación síncrona (REST):** ms-purchase consulta a ms-catalog para validar productos antes de crear una orden.
+- **Comunicación síncrona (REST):** ms-purchase consulta a ms-catalog para validar productos antes de crear una orden, y ms-catalog a ms-purchase para validar el proveedor de un producto.
 - **Comunicación asíncrona (RabbitMQ):** ms-catalog y ms-inventory publican eventos en el exchange `papiers.eventos`. ms-auditoria y ms-reportes los consumen con workers propios.
 
 ## Microservicios
@@ -264,11 +264,11 @@ Aplicación Laravel + Bootstrap (`frontend/`) que consume **solo el API Gateway*
 |---|---|---|
 | Login, recuperación y cambio de contraseña | `/auth/*` (ms-identity) | RF08 |
 | Dashboard | Valor del inventario, unidades, % de quiebre, semáforo de stock, mayor rotación (`/reportes/dashboard`) y catálogo | RF14, RF09 |
-| Productos | Listado con búsqueda por nombre o código (`/products?q=`), semáforo de stock y cantidad a reponer, con filtro por estado (`/inventory?status=`) | RF01, RF12, RF15, RF18 |
+| Productos | Listado con búsqueda por nombre o código (`/products?q=`), semáforo de stock y cantidad a reponer, con filtro por categoría, proveedor y estado (`/inventory?status=`) | RF01, RF12, RF15, RF18 |
 | Reposición | Agotados o con stock bajo y cantidad sugerida: stock máximo − stock actual (`/inventory/replenishment`) | RF16, RF17, RF20 |
 | Existencias | Stock por producto y bodega, filtro por estado (`/reportes/existencias`) | RF04, RF05 |
 | Órdenes de compra | Crear (también con lo sugerido en Reposición), enviar, recibir mercancía completa o por partes y devolver al proveedor (`/purchase-orders`) | RF06, RF13 |
-| Proveedores | Listado y alta (`/suppliers`) | RF03 |
+| Proveedores | Buscar, crear, editar, dar de baja y asociar productos (`/suppliers`, `/products?supplier_id=`) | RF03 |
 | Kardex | Quién, cuándo y qué movimiento se hizo (`/auditoria`) | RF10 |
 
 Si el token expira, el frontend cierra la sesión y vuelve al login.

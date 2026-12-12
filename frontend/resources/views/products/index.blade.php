@@ -10,7 +10,7 @@
     $inactivos = ($estado ?? 'activos') === 'inactivos';
     $opcionesCategoria = [];
     foreach (($categorias ?? []) as $c) { $opcionesCategoria[$c['id']] = $c['name']; }
-    $hayFiltros = $q !== '' || ! empty($categoria) || $semaforo || $inactivos;
+    $hayFiltros = $q !== '' || ! empty($categoria) || $proveedor || $semaforo || $inactivos;
     $opcionesSemaforo = ['disponible' => 'Disponible', 'stock_bajo' => 'Stock bajo', 'agotado' => 'Agotado'];
     $num = fn ($v) => number_format((float) $v, 0, ',', '.');
 @endphp
@@ -25,8 +25,8 @@
 
 <form method="GET" action="{{ route('products.index') }}" class="card toolbar" role="search">
     <div class="segmented" role="group" aria-label="Estado del producto">
-        <a href="{{ route('products.index', array_filter(['q' => $q ?: null, 'categoria' => $categoria ?: null, 'semaforo' => $semaforo])) }}" class="{{ ! $inactivos ? 'is-on' : '' }}">Activos</a>
-        <a href="{{ route('products.index', array_filter(['q' => $q ?: null, 'categoria' => $categoria ?: null, 'semaforo' => $semaforo, 'estado' => 'inactivos'])) }}" class="{{ $inactivos ? 'is-on' : '' }}">Inactivos</a>
+        <a href="{{ route('products.index', array_filter(['q' => $q ?: null, 'categoria' => $categoria ?: null, 'proveedor' => $proveedor ?: null, 'semaforo' => $semaforo])) }}" class="{{ ! $inactivos ? 'is-on' : '' }}">Activos</a>
+        <a href="{{ route('products.index', array_filter(['q' => $q ?: null, 'categoria' => $categoria ?: null, 'proveedor' => $proveedor ?: null, 'semaforo' => $semaforo, 'estado' => 'inactivos'])) }}" class="{{ $inactivos ? 'is-on' : '' }}">Inactivos</a>
     </div>
     @if ($inactivos)
         <input type="hidden" name="estado" value="inactivos">
@@ -44,6 +44,16 @@
             <option value="">Todas las categorías</option>
             @foreach ($opcionesCategoria as $id => $nombre)
                 <option value="{{ $id }}" @selected((int) $categoria === (int) $id)>{{ $nombre }}</option>
+            @endforeach
+        </select>
+    </label>
+
+    <label>
+        <span class="sr-only">Proveedor</span>
+        <select name="proveedor" class="select">
+            <option value="">Todos los proveedores</option>
+            @foreach ($proveedores as $id => $nombre)
+                <option value="{{ $id }}" @selected((int) $proveedor === (int) $id)>{{ $nombre }}</option>
             @endforeach
         </select>
     </label>
@@ -153,7 +163,7 @@
                 @endif
             @else
                 <x-estado :titulo="$inactivos ? 'No hay productos inactivos' : 'No se encontraron productos'"
-                          :mensaje="$q !== '' ? 'Ningún producto coincide con «' . $q . '». Prueba con otro nombre o código.' : ($inactivos ? 'Todos los productos están activos.' : 'Todavía no hay productos en el catálogo.')">
+                          :mensaje="$q !== '' ? 'Ningún producto coincide con «' . $q . '». Prueba con otro nombre o código.' : ($hayFiltros ? 'Ningún producto cumple los filtros elegidos.' : 'Todavía no hay productos en el catálogo.')">
                     @if ($hayFiltros)
                         <a href="{{ route('products.index') }}" class="btn btn--ghost btn--sm">Ver todos los productos</a>
                     @elseif ($esAdmin)

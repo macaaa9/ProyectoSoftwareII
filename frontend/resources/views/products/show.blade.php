@@ -60,6 +60,7 @@
                 <dl class="facts">
                     <div><dt>Código</dt><dd><span class="code">{{ $producto['code'] ?? '-' }}</span></dd></div>
                     <div><dt>Categoría</dt><dd>@if (! empty($producto['category']['name']))<span class="tag">{{ $producto['category']['name'] }}</span>@else - @endif</dd></div>
+                    <div><dt>Proveedor</dt><dd>@if (! empty($producto['supplier_id']))<a class="link" href="{{ route('proveedores.show', $producto['supplier_id']) }}">{{ $proveedor ?? 'Ver proveedor' }}</a>@else Sin proveedor @endif</dd></div>
                     <div><dt>Precio de venta</dt><dd>$ {{ $dinero($producto['price'] ?? 0) }}</dd></div>
                     <div><dt>Unidad</dt><dd>{{ $producto['unit'] ?? '-' }}</dd></div>
                     <div class="span-2"><dt>Descripción</dt><dd style="font-weight: 450">{{ ($producto['description'] ?? '') ?: 'Sin descripción.' }}</dd></div>

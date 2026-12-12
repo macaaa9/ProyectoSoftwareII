@@ -22,6 +22,7 @@ data:
   # URLs internas entre servicios (DNS de Kubernetes dentro del namespace papiers)
   CATALOG_URL: http://catalog:8000
   INVENTORY_URL: http://inventory:8000
+  PURCHASE_URL: http://purchase:8000
   NOTIFICATIONS_URL: http://notifications:8000
 ---
 # Secretos compartidos. Son credenciales de desarrollo del proyecto de aula, no de produccion.

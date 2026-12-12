@@ -6,7 +6,6 @@ use App\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Route;
 
 Route::apiResource('suppliers', SupplierController::class);
-Route::post('/suppliers/{supplier}/products', [SupplierController::class, 'attachProducts']);
 
 Route::get('/purchase-orders', [PurchaseOrderController::class, 'index']);
 Route::post('/purchase-orders', [PurchaseOrderController::class, 'store']);
