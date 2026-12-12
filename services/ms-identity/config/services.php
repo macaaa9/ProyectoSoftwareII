@@ -2,6 +2,10 @@
 
 return [
 
+    'notifications' => [
+        'url' => env('NOTIFICATIONS_URL', 'http://notifications:8000'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

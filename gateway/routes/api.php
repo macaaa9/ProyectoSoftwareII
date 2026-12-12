@@ -9,6 +9,8 @@ use App\Http\Controllers\ProxyController;
 // ==========================================
 
 Route::post('/auth/login', [ProxyController::class, 'login']);
+Route::post('/auth/forgot-password', [ProxyController::class, 'auth']);
+Route::post('/auth/reset-password', [ProxyController::class, 'auth']);
 
 
 // ==========================================
@@ -16,6 +18,10 @@ Route::post('/auth/login', [ProxyController::class, 'login']);
 // ==========================================
 
 Route::middleware('jwt')->group(function () {
+
+    // Sesion y contrasena propias (RF08): cualquier usuario autenticado
+    Route::post('/auth/logout', [ProxyController::class, 'auth']);
+    Route::put('/auth/password', [ProxyController::class, 'auth']);
 
     // ======================================
     // ADMINISTRACION: usuarios y roles (RF07)

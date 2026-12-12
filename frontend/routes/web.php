@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OrdenController;
+use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\ReportesController;
@@ -25,6 +26,12 @@ Route::middleware('guest')->group(function () {
 
     Route::post('/login', [AuthController::class, 'login'])
         ->name('login.authenticate');
+
+    // Recuperacion de contrasena (RF08): pedir el codigo por correo y usarlo
+    Route::get('/recuperar', [PasswordController::class, 'request'])->name('password.request');
+    Route::post('/recuperar', [PasswordController::class, 'send'])->name('password.send');
+    Route::get('/recuperar/codigo', [PasswordController::class, 'reset'])->name('password.reset');
+    Route::post('/recuperar/codigo', [PasswordController::class, 'store'])->name('password.store');
 
 });
 
@@ -98,6 +105,10 @@ Route::middleware(\App\Http\Middleware\EnsureApiToken::class)->group(function ()
         Route::put('/users/{id}', [UserController::class, 'update'])->whereNumber('id')->name('users.update');
         Route::delete('/users/{id}', [UserController::class, 'destroy'])->whereNumber('id')->name('users.destroy');
     });
+
+    // Cambiar la contraseña propia (RF08)
+    Route::get('/contrasena', [PasswordController::class, 'edit'])->name('password.edit');
+    Route::put('/contrasena', [PasswordController::class, 'update'])->name('password.update');
 
     // Cerrar sesión
     Route::post('/logout', [AuthController::class, 'logout'])

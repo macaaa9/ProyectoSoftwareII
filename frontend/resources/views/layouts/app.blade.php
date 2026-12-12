@@ -124,6 +124,7 @@
                         <strong>{{ $nombre }}</strong>
                         @if ($rol)<span>{{ $rol }}</span>@endif
                     </div>
+                    <a class="menu-item" href="{{ route('password.edit') }}"><x-icon name="key" :size="18" /> Cambiar contraseña</a>
                     <form action="{{ route('logout') }}" method="POST">
                         @csrf
                         <button type="submit" class="menu-item">

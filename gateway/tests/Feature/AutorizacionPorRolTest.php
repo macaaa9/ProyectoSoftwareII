@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Firebase\JWT\JWT;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -20,6 +21,18 @@ class AutorizacionPorRolTest extends TestCase
 
         config(['gateway.jwt_secret' => self::SECRETO]);
         Http::fake(['*' => Http::response(['ok' => true], 200)]);
+    }
+
+    protected function tearDown(): void
+    {
+        Cache::store('file')->flush();
+        parent::tearDown();
+    }
+
+    /** Peticiones que llegaron a un microservicio, sin contar la comprobación de la sesión en ms-identity */
+    private function reenviadas(): int
+    {
+        return Http::recorded(fn ($r) => ! str_ends_with($r->url(), '/auth/session'))->count();
     }
 
     private function pedir(string $metodo, string $ruta, ?string $rol, int $vence = 600)
@@ -50,6 +63,7 @@ class AutorizacionPorRolTest extends TestCase
     public static function cualquierRol(): array
     {
         return self::casos([
+            'POST auth/logout', 'PUT auth/password',
             'GET products', 'GET products/1', 'GET products/1/movements', 'GET categories',
             'GET suppliers', 'GET suppliers/1', 'GET purchase-orders', 'GET purchase-orders/1',
             'GET inventory', 'GET inventory/low-stock', 'GET movements', 'GET movements/1',
@@ -69,25 +83,25 @@ class AutorizacionPorRolTest extends TestCase
     {
         $this->pedir($metodo, $ruta, null)->assertStatus(401);
         $this->pedir($metodo, $ruta, 'Seller')->assertStatus(403);
-        Http::assertNothingSent();
+        $this->assertSame(0, $this->reenviadas());
 
         $this->pedir($metodo, $ruta, 'Administrator')->assertOk();
-        Http::assertSentCount(1);
+        $this->assertSame(1, $this->reenviadas());
     }
 
     #[DataProvider('cualquierRol')]
     public function test_seller_puede_consultar_y_registrar_movimientos(string $metodo, string $ruta): void
     {
         $this->pedir($metodo, $ruta, null)->assertStatus(401);
-        Http::assertNothingSent();
+        $this->assertSame(0, $this->reenviadas());
 
         $this->pedir($metodo, $ruta, 'Seller')->assertOk();
-        Http::assertSent(fn ($r) => $r->hasHeader('X-User-Id', '7') && $r->hasHeader('X-User-Role', 'Seller'));
+        Http::assertSent(fn ($r) => ! str_ends_with($r->url(), '/auth/session') && $r->hasHeader('X-User-Id', '7') && $r->hasHeader('X-User-Role', 'Seller'));
     }
 
     public function test_un_token_vencido_se_rechaza(): void
     {
         $this->pedir('GET', 'products', 'Administrator', -60)->assertStatus(401);
-        Http::assertNothingSent();
+        $this->assertSame(0, $this->reenviadas());
     }
 }

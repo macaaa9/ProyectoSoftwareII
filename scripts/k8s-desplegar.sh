@@ -68,7 +68,7 @@ kubectl -n "$NS" exec -i mysql-0 -- sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysq
   < services/ms-auditoria/sql/schema.sql
 
 # 4. Microservicios listos
-for d in gateway identity catalog inventory purchase notifications ms-auditoria ms-auditoria-worker ms-reportes ms-reportes-worker; do
+for d in gateway identity catalog inventory purchase mailpit notifications ms-auditoria ms-auditoria-worker ms-reportes ms-reportes-worker; do
   kubectl -n "$NS" rollout status "deployment/$d" --timeout=300s
 done
 

@@ -4,6 +4,9 @@ return [
 
     'jwt_secret' => env('JWT_SECRET'),
 
+    // Segundos que se recuerda que una sesión está vigente, solo para consultas (GET)
+    'session_ttl' => (int) env('SESSION_CHECK_TTL', 5),
+
     'services' => [
 
         'identity' => env('IDENTITY_URL', 'http://identity:8000'),

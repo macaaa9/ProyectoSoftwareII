@@ -106,7 +106,8 @@ class UserController extends Controller
             'role_id' => (int) $request->input('role_id'),
         ];
 
-        if ($request->filled('password')) {
+        // La propia se cambia en "Cambiar contraseña", que pide la actual
+        if ($request->filled('password') && $id !== (int) session('user.id')) {
             $datos['password'] = (string) $request->input('password');
         }
 

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\EmailController;
 use App\Http\Controllers\NotificationController;
 
 Route::get('/health', function () {
@@ -9,6 +10,9 @@ Route::get('/health', function () {
         'status' => 'ok'
     ]);
 });
+
+// Correos que piden otros microservicios (no se publica en el API Gateway)
+Route::post('/emails/password-reset', [EmailController::class, 'passwordReset']);
 
 // Notificaciones
 Route::get('/notifications', [

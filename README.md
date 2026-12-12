@@ -126,6 +126,7 @@ Los manifiestos están en [`k8s/`](k8s/) y todo se despliega en el namespace `pa
 | `infra-dev.yaml` | StatefulSet + Service `mysql`, Deployments + Services `rabbitmq` y `consul` | MySQL con un volumen persistente (PVC) y un esquema y usuario propios por servicio. También el broker de eventos y el descubrimiento de servicios |
 | `gateway.yaml` | Deployment + Service **NodePort 30000** | API Gateway: el **único** servicio expuesto fuera del clúster |
 | `identity.yaml`, `catalog.yaml`, `inventory.yaml`, `notifications.yaml` | Secret + Deployment + Service ClusterIP | Microservicios Laravel |
+| `mailpit.yaml` | Deployment + Service ClusterIP + NetworkPolicy | Buzón de correo de pruebas |
 | `purchase.yaml` | ConfigMap, Secret, PVC, StatefulSet `mysql-purchase`, Deployment + Service | ms-purchase con su propia instancia de MySQL |
 | `ms-auditoria.yaml`, `ms-reportes.yaml` | ConfigMap, Secret, Deployment API (2 réplicas), Deployment worker, Service, NetworkPolicy | Servicios Flask, su consumidor de RabbitMQ y la regla de red: solo el gateway y Consul pueden llamarlos |
 | `hpa.yaml` | 3 HorizontalPodAutoscaler | Escalado automático por CPU de `gateway` (1–4), `inventory` (1–3) y `ms-reportes` (2–5) |
@@ -259,7 +260,7 @@ Aplicación Laravel + Bootstrap (`frontend/`) que consume **solo el API Gateway*
 
 | Pantalla | Datos | Requerimiento |
 |---|---|---|
-| Login | `POST /auth/login` (ms-identity) | RF08 |
+| Login, recuperación y cambio de contraseña | `/auth/*` (ms-identity) | RF08 |
 | Dashboard | Valor del inventario, unidades, % de quiebre, semáforo de stock, mayor rotación (`/reportes/dashboard`) y catálogo | RF14, RF09 |
 | Productos | Listado con búsqueda por nombre o código (`/products?q=`), semáforo de stock y cantidad a reponer, con filtro por estado (`/inventory?status=`) | RF01, RF12, RF15, RF18 |
 | Reposición | Agotados o con stock bajo y cantidad sugerida: stock máximo − stock actual (`/inventory/replenishment`) | RF16, RF17, RF20 |
@@ -329,6 +330,26 @@ curl -s "${H[@]}" -X POST $G/inventory/1/movements -d '{"type":"exit","quantity"
 curl -s "${H[@]}" "$G/reportes/existencias?producto=1"   # cantidad 5, estado stock_bajo
 curl -s "${H[@]}" "$G/auditoria?producto=1"              # MOVIMIENTO_SALIDA, 50 → 5
 ```
+
+### Sesión y contraseñas
+
+| Operación | Ruta | Requiere |
+|---|---|---|
+| Cerrar sesión: anula ese token | `POST /api/auth/logout` | token |
+| Cambiar la contraseña propia: cierra las demás sesiones y devuelve un token nuevo | `PUT /api/auth/password` | token y la contraseña actual |
+| Pedir un código por correo | `POST /api/auth/forgot-password` | nada; responde igual exista o no el correo |
+| Elegir otra contraseña con el código | `POST /api/auth/reset-password` | el código: un solo uso, 30 minutos, 5 intentos |
+
+El gateway pregunta a ms-identity si la sesión sigue vigente: siempre antes de una escritura y, en las consultas, como máximo cada 5 segundos (`SESSION_CHECK_TTL`). Inactivar o eliminar a un usuario, o cambiar su rol o su contraseña, cierra sus sesiones. Si ms-identity no responde, las consultas siguen funcionando y las escrituras reciben 503.
+
+El código lo genera ms-identity y lo envía ms-notifications. Los correos llegan a **Mailpit**, un buzón de pruebas: ninguno sale del equipo.
+
+```bash
+kubectl -n papiers port-forward svc/mailpit 8025:8025   # Kubernetes → http://127.0.0.1:8025
+# Con docker compose el buzón ya está en http://127.0.0.1:8025
+```
+
+Para usar un servidor real se cambian las variables `MAIL_*` de ms-notifications (`k8s/notifications.yaml`); la clave debe ir en un Secret creado a mano, no en Git.
 
 ### Recepciones y devoluciones
 

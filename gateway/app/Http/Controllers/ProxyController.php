@@ -18,6 +18,12 @@ class ProxyController extends Controller
         return $this->forward($request, 'identity');
     }
 
+    // Cierre de sesion y contrasenas
+    public function auth(Request $request): Response
+    {
+        return $this->forward($request, 'identity');
+    }
+
     // ==========================================
     // IDENTITY - ROLES
     // ==========================================
