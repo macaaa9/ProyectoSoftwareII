@@ -1,0 +1,60 @@
+# Escalado horizontal automatico (RNF05): cada microservicio escala de forma independiente segun su uso de CPU.
+# Requiere metrics-server en el cluster (ver README, seccion Kubernetes).
+# El porcentaje se calcula sobre resources.requests.cpu de cada Deployment.
+#
+# - gateway:     toda peticion externa pasa por aqui; con php artisan serve cada pod atiende una peticion a la vez.
+# - inventory:   consulta de stock, la operacion mas frecuente del negocio.
+# - ms-reportes: dashboard y reportes, consultas agregadas costosas.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: gateway
+  namespace: papiers
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: gateway }
+  minReplicas: 1
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 60 }
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 60
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: inventory
+  namespace: papiers
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: inventory }
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 60 }
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 60
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ms-reportes
+  namespace: papiers
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: ms-reportes }
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 60 }
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 60

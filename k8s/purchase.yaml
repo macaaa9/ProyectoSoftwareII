@@ -51,7 +51,6 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
-  storageClassName: standard
   resources:
     requests:
       storage: 1Gi
@@ -161,14 +160,20 @@ spec:
     spec:
       containers:
         - name: purchase
-          image: proyectosoftwareii-purchase:latest
-          imagePullPolicy: Never
+          image: papiers/purchase:1.0
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
           envFrom:
             - configMapRef:
+                name: laravel-comun
+            - secretRef:
+                name: laravel-secretos
+            - configMapRef:
                 name: purchase-config
           env:
+            - name: SERVICE_NAME
+              value: ms-purchase
             - name: DB_USERNAME
               valueFrom:
                 secretKeyRef:
@@ -179,8 +184,17 @@ spec:
                 secretKeyRef:
                   name: purchase-secret
                   key: DB_PASSWORD
-            - name: RABBITMQ_PASSWORD
-              value: papiers123
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          readinessProbe:
+            tcpSocket: { port: 8000 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: 8000 }
+            initialDelaySeconds: 30
+            periodSeconds: 15
 
 ---
 # ==========================================

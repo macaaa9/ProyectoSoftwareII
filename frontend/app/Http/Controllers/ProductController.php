@@ -3,21 +3,339 @@
 namespace App\Http\Controllers;
 
 use App\Services\ApiService;
+use Illuminate\Http\Request;
+use Throwable;
 
 class ProductController extends Controller
 {
-    public function index(ApiService $api)
+    /**
+     * Listado de productos de ms-catalog con busqueda por nombre o codigo (RF12),
+     * filtro por categoria y por estado (activos / inactivos).
+     */
+    public function index(Request $request, ApiService $api)
     {
-        $response = $api->get(
-            'products',
-            session('api_token')
-        );
+        $q = trim((string) $request->query('q', ''));
+        $categoria = (int) $request->query('categoria', 0);
+        $estado = $request->query('estado') === 'inactivos' ? 'inactivos' : 'activos';
 
-        return view('products.index', [
-            'productsResponse' => $response->successful()
-                ? $response->json()
-                : [],
-            'apiError' => !$response->successful(),
+        $consulta = http_build_query(array_filter([
+            'q' => $q,
+            'category_id' => $categoria ?: null,
+            'per_page' => 50,
+            'page' => max(1, (int) $request->query('page', 1)),
+        ]) + ['active' => $estado === 'activos' ? 1 : 0]);
+
+        $base = ['q' => $q, 'categoria' => $categoria, 'estado' => $estado, 'categorias' => $this->listaCategorias($api)];
+
+        try {
+            $response = $api->get('products?' . $consulta, session('api_token'));
+        } catch (Throwable $e) {
+            return view('products.index', $base + ['apiError' => true]);
+        }
+
+        if ($this->tokenRechazado($response)) {
+            return $this->volverAlLogin();
+        }
+
+        return view('products.index', $base + [
+            'apiError' => ! $response->successful(),
+            'productos' => $response->json('data') ?? [],
+            'pagina' => $response->json('current_page') ?? 1,
+            'paginas' => $response->json('last_page') ?? 1,
+            'total' => $response->json('total') ?? 0,
         ]);
+    }
+
+    public function create(ApiService $api)
+    {
+        return view('products.create', ['categorias' => $this->listaCategorias($api)]);
+    }
+
+    /**
+     * Crea el producto en ms-catalog y, si se indico stock inicial, lo registra en ms-inventory
+     * (sin registro de inventario el producto no aparece en existencias ni en el kardex).
+     */
+    public function store(Request $request, ApiService $api)
+    {
+        $request->validate($this->reglasProducto(), $this->mensajes());
+        $token = session('api_token');
+
+        try {
+            $r = $api->post('products', $this->datosProducto($request), $token);
+        } catch (Throwable $e) {
+            return $this->sinConexion();
+        }
+
+        if (! $r->successful()) {
+            return $this->fallo($r, 'No fue posible crear el producto.');
+        }
+
+        $id = $r->json('id');
+        $stock = $request->input('stock_inicial');
+
+        if ($stock !== null && $stock !== '') {
+            $datos = array_filter([
+                'product_id' => $id,
+                'quantity' => (int) $stock,
+                'minimum_stock' => $request->input('stock_minimo'),
+                'location' => trim((string) $request->input('ubicacion')),
+            ], fn ($v) => $v !== null && $v !== '');
+
+            try {
+                $i = $api->post('inventory', $datos, $token);
+            } catch (Throwable $e) {
+                $i = null;
+            }
+
+            if (! $i || ! $i->successful()) {
+                return redirect()->route('products.show', $id)->with(
+                    'error',
+                    'El producto se creó, pero no se pudo registrar en inventario: ' . ($i?->json('message') ?? 'servicio no disponible') . ' Puedes hacerlo desde esta ficha.'
+                );
+            }
+        }
+
+        return redirect()->route('products.show', $id)->with('exito', 'Producto creado correctamente.');
+    }
+
+    /**
+     * Ficha del producto: datos del catalogo, saldo en inventario y ultimos movimientos.
+     */
+    public function show(int $id, ApiService $api)
+    {
+        $token = session('api_token');
+
+        try {
+            $producto = $api->get("products/{$id}", $token);
+        } catch (Throwable $e) {
+            return redirect()->route('products.index')->with('error', 'No fue posible conectar con el API Gateway.');
+        }
+
+        if ($this->tokenRechazado($producto)) {
+            return $this->volverAlLogin();
+        }
+
+        if (! $producto->successful()) {
+            return redirect()->route('products.index')->with('error', 'El producto no existe o no se pudo consultar.');
+        }
+
+        $inventario = null;
+        $movimientos = [];
+
+        try {
+            $inv = $api->get("inventory/{$id}", $token);
+            $inventario = $inv->successful() ? $inv->json('data') : null;
+
+            if ($inventario) {
+                $mov = $api->get("products/{$id}/movements", $token);
+                $movimientos = $mov->successful() ? array_slice($mov->json('data.data') ?? [], 0, 8) : [];
+            }
+        } catch (Throwable $e) {
+            // La ficha se muestra igual; solo faltan los datos de inventario.
+        }
+
+        return view('products.show', [
+            'producto' => $producto->json(),
+            'inventario' => $inventario,
+            'movimientos' => $movimientos,
+        ]);
+    }
+
+    public function edit(int $id, ApiService $api)
+    {
+        try {
+            $r = $api->get("products/{$id}", session('api_token'));
+        } catch (Throwable $e) {
+            return redirect()->route('products.index')->with('error', 'No fue posible conectar con el API Gateway.');
+        }
+
+        if ($this->tokenRechazado($r)) {
+            return $this->volverAlLogin();
+        }
+
+        if (! $r->successful()) {
+            return redirect()->route('products.index')->with('error', 'El producto no existe o no se pudo consultar.');
+        }
+
+        return view('products.edit', ['producto' => $r->json(), 'categorias' => $this->listaCategorias($api)]);
+    }
+
+    public function update(int $id, Request $request, ApiService $api)
+    {
+        $request->validate($this->reglasProducto(), $this->mensajes());
+
+        try {
+            $r = $api->put("products/{$id}", $this->datosProducto($request), session('api_token'));
+        } catch (Throwable $e) {
+            return $this->sinConexion();
+        }
+
+        if (! $r->successful()) {
+            return $this->fallo($r, 'No fue posible actualizar el producto.');
+        }
+
+        return redirect()->route('products.show', $id)->with('exito', 'Producto actualizado correctamente.');
+    }
+
+    /** Desactiva el producto (el catalogo no borra: marca active = false). */
+    public function destroy(int $id, ApiService $api)
+    {
+        try {
+            $r = $api->delete("products/{$id}", session('api_token'));
+        } catch (Throwable $e) {
+            return $this->sinConexion();
+        }
+
+        if (! $r->successful()) {
+            return $this->fallo($r, 'No fue posible desactivar el producto.');
+        }
+
+        return redirect()->route('products.index')->with('exito', 'Producto desactivado. Puedes reactivarlo desde el filtro "Inactivos".');
+    }
+
+    public function activate(int $id, ApiService $api)
+    {
+        try {
+            $r = $api->put("products/{$id}", ['active' => true], session('api_token'));
+        } catch (Throwable $e) {
+            return $this->sinConexion();
+        }
+
+        if (! $r->successful()) {
+            return $this->fallo($r, 'No fue posible reactivar el producto.');
+        }
+
+        return redirect()->route('products.show', $id)->with('exito', 'Producto reactivado.');
+    }
+
+    /** Registra un producto del catalogo en inventario (saldo inicial, minimo y ubicacion). */
+    public function registerInventory(int $id, Request $request, ApiService $api)
+    {
+        $request->validate([
+            'quantity' => ['required', 'integer', 'min:0'],
+            'minimum_stock' => ['nullable', 'integer', 'min:0'],
+            'location' => ['nullable', 'string', 'max:255'],
+        ], $this->mensajes());
+
+        $datos = array_filter([
+            'product_id' => $id,
+            'quantity' => (int) $request->input('quantity'),
+            'minimum_stock' => $request->input('minimum_stock'),
+            'location' => trim((string) $request->input('location')),
+        ], fn ($v) => $v !== null && $v !== '');
+
+        try {
+            $r = $api->post('inventory', $datos, session('api_token'));
+        } catch (Throwable $e) {
+            return $this->sinConexion();
+        }
+
+        if (! $r->successful()) {
+            return $this->fallo($r, 'No fue posible registrar el producto en inventario.');
+        }
+
+        return redirect()->route('products.show', $id)->with('exito', 'Producto registrado en inventario.');
+    }
+
+    /** Cambia el stock minimo y la ubicacion (puede cambiar el estado: disponible / stock bajo). */
+    public function updateInventory(int $id, Request $request, ApiService $api)
+    {
+        $request->validate([
+            'minimum_stock' => ['required', 'integer', 'min:0'],
+            'location' => ['nullable', 'string', 'max:255'],
+        ], $this->mensajes());
+
+        $datos = [
+            'minimum_stock' => (int) $request->input('minimum_stock'),
+            'location' => trim((string) $request->input('location')) ?: null,
+        ];
+
+        try {
+            $r = $api->put("inventory/{$id}", $datos, session('api_token'));
+        } catch (Throwable $e) {
+            return $this->sinConexion();
+        }
+
+        if (! $r->successful()) {
+            return $this->fallo($r, 'No fue posible actualizar el inventario.');
+        }
+
+        return redirect()->route('products.show', $id)->with('exito', 'Parámetros de inventario actualizados.');
+    }
+
+    /**
+     * Entrada, salida o ajuste de stock. En un ajuste la cantidad es el stock final.
+     * El gateway envia el usuario del JWT, que queda registrado en el kardex.
+     */
+    public function moveStock(int $id, Request $request, ApiService $api)
+    {
+        $request->validate([
+            'type' => ['required', 'in:entry,exit,adjustment'],
+            'quantity' => ['required', 'integer', 'min:1'],
+            'description' => ['nullable', 'string', 'max:255'],
+        ], $this->mensajes());
+
+        $datos = array_filter([
+            'type' => $request->input('type'),
+            'quantity' => (int) $request->input('quantity'),
+            'description' => trim((string) $request->input('description')),
+        ], fn ($v) => $v !== null && $v !== '');
+
+        try {
+            $r = $api->post("inventory/{$id}/movements", $datos, session('api_token'));
+        } catch (Throwable $e) {
+            return $this->sinConexion();
+        }
+
+        if ($r->status() === 422 && $r->json('available') !== null) {
+            return back()->withInput()->withErrors(['quantity' => 'Stock insuficiente: hay ' . $r->json('available') . ' unidades disponibles.']);
+        }
+
+        if (! $r->successful()) {
+            return $this->fallo($r, 'No fue posible registrar el movimiento.');
+        }
+
+        return redirect()->route('products.show', $id)->with('exito', 'Movimiento registrado. El stock quedó en ' . ($r->json('inventory.quantity') ?? '—') . ' unidades.');
+    }
+
+    // ------------------------------------------------------------------
+
+    private function reglasProducto(): array
+    {
+        return [
+            'code' => ['required', 'string', 'max:50'],
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'category_id' => ['required', 'integer'],
+            'unit' => ['required', 'string', 'max:30'],
+            'price' => ['required', 'numeric', 'min:0'],
+            'stock_inicial' => ['nullable', 'integer', 'min:0'],
+            'stock_minimo' => ['nullable', 'integer', 'min:0'],
+            'ubicacion' => ['nullable', 'string', 'max:255'],
+        ];
+    }
+
+    private function datosProducto(Request $request): array
+    {
+        return [
+            'code' => trim((string) $request->input('code')),
+            'name' => trim((string) $request->input('name')),
+            'description' => trim((string) $request->input('description')) ?: null,
+            'category_id' => (int) $request->input('category_id'),
+            'unit' => trim((string) $request->input('unit')),
+            'price' => $request->input('price'),
+        ];
+    }
+
+    private function mensajes(): array
+    {
+        return [
+            'required' => 'Este campo es obligatorio.',
+            'integer' => 'Debe ser un número entero.',
+            'numeric' => 'Debe ser un número.',
+            'min' => 'El valor no puede ser menor que :min.',
+            'max' => 'Es demasiado largo (máximo :max).',
+            'in' => 'Valor no válido.',
+        ];
     }
 }

@@ -1,0 +1,39 @@
+# Configuracion comun de los servicios Laravel (gateway, identity, catalog, inventory, purchase, notifications).
+# Kubernetes inyecta estas variables en cada contenedor. Laravel no sobrescribe variables
+# que ya existen en el entorno, asi que estas tienen prioridad sobre cualquier .env copiado en la imagen.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: laravel-comun
+  namespace: papiers
+data:
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_TIMEZONE: America/Bogota
+  # Los logs van a la salida estandar: se consultan con "kubectl logs" (RNF10 - observabilidad)
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: info
+  # RabbitMQ (eventos de ms-catalog y ms-inventory hacia ms-auditoria y ms-reportes)
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_MGMT_URL: http://rabbitmq:15672
+  RABBITMQ_USER: papiers
+  RABBITMQ_EXCHANGE: papiers.eventos
+  # URLs internas entre servicios (DNS de Kubernetes dentro del namespace papiers)
+  CATALOG_URL: http://catalog:8000
+  INVENTORY_URL: http://inventory:8000
+  NOTIFICATIONS_URL: http://notifications:8000
+---
+# Secretos compartidos. Son credenciales de desarrollo del proyecto de aula, no de produccion.
+# APP_KEY: clave de cifrado de Laravel. JWT_SECRET: firma de los tokens que emite ms-identity
+# y que el API Gateway debe poder verificar (por eso es la misma en ambos).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: laravel-secretos
+  namespace: papiers
+type: Opaque
+stringData:
+  APP_KEY: "base64:ssYG2OPXih1wEAbe1ARULP97JTbfY0KjgnbahxzVlOs="
+  JWT_SECRET: "206e16dd6750ad84a8e24ab84bd35dd16780766c3154739c0f41ffa118e324a9"
+  RABBITMQ_PASSWORD: "papiers123"

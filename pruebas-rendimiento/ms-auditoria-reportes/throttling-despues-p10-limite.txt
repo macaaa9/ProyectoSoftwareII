@@ -1,0 +1,7 @@
+pod/ms-reportes-75fcf88f99-7rll5 nr_periods 380 nr_throttled 1 
+pod/ms-reportes-75fcf88f99-7rqhv nr_periods 373 nr_throttled 1 
+pod/ms-reportes-75fcf88f99-dv2xp nr_periods 364 nr_throttled 1 
+pod/ms-reportes-75fcf88f99-lfgsn nr_periods 381 nr_throttled 1 
+pod/ms-reportes-75fcf88f99-nz269 nr_periods 374 nr_throttled 4 
+pod/gateway-d7b98944-9s2kf nr_periods 387 nr_throttled 0 
+pod/gateway-d7b98944-xk6sk nr_periods 9817 nr_throttled 23 

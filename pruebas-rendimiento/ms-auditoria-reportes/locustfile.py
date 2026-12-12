@@ -7,7 +7,8 @@ Variables de entorno:
   GATEWAY_URL     http://localhost:8000/api   (por defecto: todo pasa por el gateway)
   REPORTES_URL    opcional, para medir directo al servicio (http://localhost:8007)
   AUDITORIA_URL   opcional, para medir directo al servicio (http://localhost:8005)
-  API_TOKEN       opcional, se envía como Authorization: Bearer <token>
+  API_TOKEN       opcional. Si no se da, se inicia sesion en el gateway con ADMIN_EMAIL / ADMIN_PASSWORD
+                  (por defecto admin@papiers.test / Admin12345!) y se envia el JWT en cada peticion
 """
 import os
 import random
@@ -25,8 +26,30 @@ SALUD_AUDITORIA = f"{AUDITORIA}/health" if "AUDITORIA_URL" in os.environ else f"
 
 PRODUCTOS = int(os.getenv("PRODUCTOS", "200"))  # mismos que se sembraron
 HEADERS = {"Accept": "application/json"}
-if os.getenv("API_TOKEN"):
-    HEADERS["Authorization"] = f"Bearer {os.environ['API_TOKEN']}"
+
+
+def _token():
+    """El gateway exige JWT: se inicia sesion una sola vez al cargar la prueba (no en cada usuario,
+    porque el login usa bcrypt y alteraria la medicion). Directo a los servicios no hace falta."""
+    if os.getenv("API_TOKEN"):
+        return os.environ["API_TOKEN"]
+    if DIRECTO:
+        return None
+    import requests
+    try:
+        r = requests.post(f"{GATEWAY}/auth/login", headers=HEADERS, timeout=15, json={
+            "email": os.getenv("ADMIN_EMAIL", "admin@papiers.test"),
+            "password": os.getenv("ADMIN_PASSWORD", "Admin12345!"),
+        })
+        r.raise_for_status()
+        return r.json()["access_token"]
+    except Exception as e:  # noqa: BLE001
+        raise SystemExit(f"No se pudo iniciar sesion en {GATEWAY}/auth/login ({e})")
+
+
+_TOKEN = _token()
+if _TOKEN:
+    HEADERS["Authorization"] = f"Bearer {_TOKEN}"
 
 
 class Base(HttpUser):
