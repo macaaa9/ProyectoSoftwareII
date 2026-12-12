@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Route;
 
 
 Route::apiResource('products', ProductController::class);
-Route::apiResource('categories', CategoryController::class)->only(['index', 'store', 'update']);
+Route::apiResource('categories', CategoryController::class);
 
 // Documentación de la API (RNF08). El gateway la publica en /api/catalog/docs
 Route::get('/docs', fn () => response()->file(resource_path('docs/docs.html')));

@@ -81,6 +81,7 @@ Route::middleware(\App\Http\Middleware\EnsureApiToken::class)->group(function ()
         Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
         Route::get('/categories/{id}/edit', [CategoryController::class, 'edit'])->whereNumber('id')->name('categories.edit');
         Route::put('/categories/{id}', [CategoryController::class, 'update'])->whereNumber('id')->name('categories.update');
+        Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->whereNumber('id')->name('categories.destroy');
 
         Route::post('/proveedores', [ProveedorController::class, 'store'])->name('proveedores.store');
 

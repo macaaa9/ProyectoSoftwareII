@@ -291,7 +291,7 @@ Con el rol **Administrator** el frontend permite gestionar, sin usar `curl`:
 
 - **Productos**: crear (con stock inicial opcional), editar, desactivar/reactivar y ver la ficha con su saldo y últimos movimientos.
 - **Inventario por producto**: registrar entradas, salidas, ajustes y devoluciones de clientes (queda el usuario en el Kardex) y definir el stock mínimo y el máximo.
-- **Categorías**: crear, editar y asignar categoría padre.
+- **Categorías**: crear, editar, asignar categoría padre (sin formar ciclos) y eliminar las que no tienen productos ni subcategorías.
 - **Usuarios**: crear, cambiar nombre, correo, rol o contraseña, inactivar o reactivar, y eliminar (no a uno mismo). Un usuario inactivo no puede iniciar sesión. Siempre debe quedar al menos un administrador activo.
 - **Roles**: crear, editar y eliminar. `Administrator` y `Seller` no se renombran ni se eliminan, porque el gateway decide los permisos por el nombre; un rol nuevo tiene los mismos permisos que `Seller`.
 

@@ -132,7 +132,7 @@
                         @csrf
                         <x-errores-generales />
                         <x-seleccion nombre="type" etiqueta="Tipo de movimiento" :opciones="['entry' => 'Entrada (suma unidades)', 'exit' => 'Salida (resta unidades)', 'customer_return' => 'Devolución de cliente (suma unidades)', 'adjustment' => 'Ajuste (fija el stock final)']" valor="entry" :requerido="true" />
-                        <x-campo nombre="quantity" etiqueta="Cantidad" tipo="number" min="1" step="1" :requerido="true" placeholder="Ej. 20" ayuda="En un ajuste, la cantidad es el stock final que debe quedar." />
+                        <x-campo nombre="quantity" etiqueta="Cantidad" tipo="number" min="0" step="1" :requerido="true" placeholder="Ej. 20" ayuda="En un ajuste, la cantidad es el stock final que debe quedar; puede ser 0." />
                         <x-campo nombre="description" etiqueta="Motivo" maxlength="255" placeholder="Ej. Compra a proveedor, conteo físico…" ayuda="Obligatorio en una devolución." />
                         <x-campo nombre="reference" etiqueta="Referencia" maxlength="100" placeholder="Ej. Factura 1024" ayuda="Opcional: número de factura o documento." />
                         <button type="submit" class="btn btn--primary" style="width: 100%"><x-icon name="arrow-up-down" :size="18" /> Registrar movimiento</button>

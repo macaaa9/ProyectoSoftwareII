@@ -28,24 +28,35 @@
             <div class="card__head">
                 <div>
                     <h2 class="card__title" id="t-cats">{{ count($categorias) }} {{ count($categorias) === 1 ? 'categoría' : 'categorías' }}</h2>
-                    <p class="card__sub">Al crear un producto eliges una de estas categorías</p>
+                    <p class="card__sub">Se pueden eliminar las que no tienen productos ni subcategorías</p>
                 </div>
             </div>
             <div class="card__body card__body--flush">
                 @if (count($categorias) > 0)
                     <div class="table-wrap">
                         <table class="table">
-                            <thead><tr><th>Nombre</th><th>Categoría padre</th><th class="r">Acciones</th></tr></thead>
+                            <thead><tr><th>Nombre</th><th>Categoría padre</th><th class="r">Productos</th><th class="r">Acciones</th></tr></thead>
                             <tbody>
                                 @foreach ($categorias as $c)
                                     <tr>
                                         <td><span class="tag">{{ $c['name'] ?? '-' }}</span></td>
                                         <td class="cell-muted">{{ $c['parent']['name'] ?? '—' }}</td>
+                                        <td class="r">{{ $c['products_count'] ?? '—' }}</td>
                                         <td>
                                             <div class="row-actions">
                                                 <a class="icon-action" href="{{ route('products.index', ['categoria' => $c['id']]) }}" title="Ver productos" aria-label="Ver productos de {{ $c['name'] ?? '' }}"><x-icon name="package" :size="17" /></a>
                                                 @if ($esAdmin)
                                                     <a class="icon-action" href="{{ route('categories.edit', $c['id']) }}" title="Editar" aria-label="Editar {{ $c['name'] ?? '' }}"><x-icon name="pencil" :size="17" /></a>
+                                                    @if (($c['products_count'] ?? 1) === 0 && ($c['children_count'] ?? 1) === 0)
+                                                        <form method="POST" action="{{ route('categories.destroy', $c['id']) }}"
+                                                              data-confirm-titulo="¿Eliminar categoría?"
+                                                              data-confirm="Se eliminará la categoría «{{ $c['name'] ?? '' }}»."
+                                                              data-confirm-boton="Eliminar">
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <button type="submit" class="icon-action icon-action--danger" title="Eliminar" aria-label="Eliminar {{ $c['name'] ?? '' }}"><x-icon name="trash" :size="17" /></button>
+                                                        </form>
+                                                    @endif
                                                 @endif
                                             </div>
                                         </td>

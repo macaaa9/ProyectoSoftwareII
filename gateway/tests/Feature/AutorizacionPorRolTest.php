@@ -50,7 +50,7 @@ class AutorizacionPorRolTest extends TestCase
             'GET users', 'POST users', 'DELETE users/1', 'GET roles', 'GET roles/1',
             'PUT users/1', 'POST roles', 'PUT roles/1', 'DELETE roles/1',
             'POST products', 'PUT products/1', 'PATCH products/1', 'DELETE products/1',
-            'POST categories', 'PUT categories/1', 'PATCH categories/1',
+            'POST categories', 'PUT categories/1', 'PATCH categories/1', 'DELETE categories/1',
             'POST suppliers', 'PUT suppliers/1', 'DELETE suppliers/1', 'POST suppliers/1/products',
             'POST purchase-orders', 'PATCH purchase-orders/1/status',
             'POST purchase-orders/1/receipts', 'POST purchase-orders/1/returns', 'POST purchase-orders/1/confirm-pending',
@@ -64,7 +64,7 @@ class AutorizacionPorRolTest extends TestCase
     {
         return self::casos([
             'POST auth/logout', 'PUT auth/password',
-            'GET products', 'GET products/1', 'GET products/1/movements', 'GET categories',
+            'GET products', 'GET products/1', 'GET products/1/movements', 'GET categories', 'GET categories/1',
             'GET suppliers', 'GET suppliers/1', 'GET purchase-orders', 'GET purchase-orders/1',
             'GET inventory', 'GET inventory/low-stock', 'GET movements', 'GET movements/1',
             'POST inventory/1/movements', 'POST inventory/check-availability',

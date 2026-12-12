@@ -295,7 +295,7 @@ class ProductController extends Controller
     {
         $request->validate([
             'type' => ['required', 'in:entry,exit,adjustment,customer_return'],
-            'quantity' => ['required', 'integer', 'min:1'],
+            'quantity' => ['required', 'integer', $request->input('type') === 'adjustment' ? 'min:0' : 'min:1'],
             'description' => ['nullable', 'required_if:type,customer_return', 'string', 'max:255'],
             'reference' => ['nullable', 'string', 'max:100'],
         ], ['description.required_if' => 'Indica el motivo de la devolución.'] + $this->mensajes());

@@ -106,10 +106,33 @@ paths:
         "403": { $ref: "#/components/responses/SinPermiso" }
         "422": { $ref: "#/components/responses/Invalido" }
   /categories/{id}:
+    get:
+      tags: [Categorías]
+      summary: Consultar una categoría con sus subcategorías
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Categoria" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+    delete:
+      tags: [Categorías]
+      summary: Eliminar una categoría vacía
+      description: "409: tiene productos (activos o inactivos) o subcategorías. Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200": { $ref: "#/components/responses/Mensaje" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+        "409": { $ref: "#/components/responses/Conflicto" }
     put:
       tags: [Categorías]
       summary: Editar una categoría
-      description: "Solo Administrator."
+      description: "El padre no puede ser ella misma ni una de sus subcategorías. Solo Administrator."
       parameters:
         - { $ref: "#/components/parameters/id" }
       requestBody:
@@ -143,6 +166,9 @@ components:
     NoExiste:
       description: No existe
       content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    Conflicto:
+      description: El estado actual no permite la operación
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
     Invalido:
       description: Datos no válidos o regla de negocio incumplida
       content: { application/json: { schema: { $ref: "#/components/schemas/Errores" } } }
@@ -175,6 +201,9 @@ components:
         id: { type: integer }
         name: { type: string, example: Cuadernos }
         parent_id: { type: integer, nullable: true, description: Categoría padre }
+        products_count: { type: integer, description: Incluye los inactivos }
+        children_count: { type: integer }
+        children: { type: array, description: Solo en el detalle, items: { type: object, properties: { id: { type: integer }, name: { type: string } } } }
         parent:
           type: object
           nullable: true

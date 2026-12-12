@@ -231,7 +231,8 @@ class InventoryController extends Controller
     {
         $validated = $request->validate([
             'type' => ['required', Rule::in(['entry', 'exit', 'adjustment', StockMovement::DEVOLUCION_CLIENTE])],
-            'quantity' => 'required|integer|min:1',
+            // En un ajuste es el stock final, que puede ser cero
+            'quantity' => ['required', 'integer', $request->input('type') === 'adjustment' ? 'min:0' : 'min:1'],
             // Una devolución siempre debe decir por qué
             'description' => 'nullable|required_if:type,'.StockMovement::DEVOLUCION_CLIENTE.'|string|max:255',
             'reference_id' => 'nullable|integer',

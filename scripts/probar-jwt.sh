@@ -45,7 +45,7 @@ verificar "Seller: GET /users (solo Administrator)"   403 "$(codigo -H "$A" -H "
 NADIE=999999999
 escribir() { codigo -X "$2" -H "$J" -H "$A" -H "Authorization: Bearer $1" -d '{}' "$G/$3"; }
 for r in "PUT users/$NADIE" "DELETE users/$NADIE" "POST roles" "PUT roles/$NADIE" "DELETE roles/$NADIE" \
-         "POST products" "PUT products/$NADIE" "DELETE products/$NADIE" "POST categories" "PUT categories/$NADIE" \
+         "POST products" "PUT products/$NADIE" "DELETE products/$NADIE" "POST categories" "PUT categories/$NADIE" "DELETE categories/$NADIE" \
          "POST suppliers" "DELETE suppliers/$NADIE" "POST purchase-orders" "PATCH purchase-orders/$NADIE/status" \
          "POST purchase-orders/$NADIE/receipts" "POST purchase-orders/$NADIE/returns" "POST inventory/operations" \
          "POST inventory" "PUT inventory/$NADIE" "POST notifications"; do

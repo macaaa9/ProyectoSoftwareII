@@ -283,7 +283,7 @@ components:
       required: [type, quantity]
       properties:
         type: { type: string, enum: [entry, exit, adjustment, customer_return] }
-        quantity: { type: integer, minimum: 1, description: "En un ajuste es el stock final, no la diferencia", example: 5 }
+        quantity: { type: integer, minimum: 0, description: "Mínimo 1. En un ajuste es el stock final, no la diferencia, y puede ser 0", example: 5 }
         description: { type: string, maxLength: 255, description: Obligatoria en customer_return, example: Venta mostrador }
         reference_id: { type: integer, nullable: true }
         reference: { type: string, nullable: true, maxLength: 100 }

@@ -139,6 +139,16 @@ class ProxyController extends Controller
         return $this->forward($request, 'catalog');
     }
 
+    public function showCategory(Request $request): Response
+    {
+        return $this->forward($request, 'catalog');
+    }
+
+    public function deleteCategory(Request $request): Response
+    {
+        return $this->forward($request, 'catalog');
+    }
+
     public function updateCategory(Request $request): Response
     {
         return $this->forward($request, 'catalog');

@@ -69,6 +69,7 @@ Route::middleware('jwt')->group(function () {
     Route::get('/products/{id}/movements', [ProxyController::class, 'inventory']);
 
     Route::get('/categories', [ProxyController::class, 'getCategories']);
+    Route::get('/categories/{id}', [ProxyController::class, 'showCategory']);
 
     Route::get('/suppliers/{any?}', [ProxyController::class, 'purchase'])->where('any', '.*');
     Route::get('/purchase-orders/{any?}', [ProxyController::class, 'purchase'])->where('any', '.*');
@@ -106,6 +107,7 @@ Route::middleware('jwt')->group(function () {
         Route::post('/categories', [ProxyController::class, 'createCategory']);
         Route::put('/categories/{id}', [ProxyController::class, 'updateCategory']);
         Route::patch('/categories/{id}', [ProxyController::class, 'updateCategory']);
+        Route::delete('/categories/{id}', [ProxyController::class, 'deleteCategory']);
 
         $escritura = ['POST', 'PUT', 'PATCH', 'DELETE'];
 
