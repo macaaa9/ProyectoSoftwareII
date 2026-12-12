@@ -49,3 +49,7 @@ Route::delete('/notifications/{id}', [
     NotificationController::class,
     'destroy'
 ]);
+
+// Documentación de la API (RNF08). El gateway la publica en /api/notifications/docs
+Route::get('/docs', fn () => response()->file(resource_path('docs/docs.html')));
+Route::get('/openapi.yaml', fn () => response()->file(resource_path('docs/openapi.yaml'), ['Content-Type' => 'application/yaml']));

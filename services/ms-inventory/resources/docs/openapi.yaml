@@ -1,0 +1,298 @@
+openapi: 3.0.3
+info:
+  title: ms-inventory · Papiers
+  version: 1.0.0
+  description: |
+    Existencias, semáforo, reposición y movimientos de stock (RF04, RF13, RF15 a RF20).
+    Cada movimiento publica MovimientoRegistrado, que consumen ms-auditoria y ms-reportes.
+    En estas rutas `{productId}` es el id del producto en ms-catalog.
+    Se usa a través del API Gateway. Salvo donde se indica, exige el token que entrega `POST /auth/login`.
+    "Solo Administrator": con otro rol, el gateway responde 403.
+servers:
+  - { url: /api, description: API Gateway }
+security:
+  - token: []
+paths:
+  /inventory:
+    get:
+      tags: [Existencias]
+      summary: Listar existencias
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [disponible, stock_bajo, agotado] }, description: "Color del semáforo" }
+        - { name: product_ids, in: query, schema: { type: string }, description: "Separados por comas: 1,2,3" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { type: array, items: { $ref: "#/components/schemas/Inventario" } } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "422": { $ref: "#/components/responses/Invalido" }
+    post:
+      tags: [Existencias]
+      summary: Registrar un producto en inventario
+      description: "Solo Administrator."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/InventarioNuevo" } } }
+      responses:
+        "201":
+          description: Registrado
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { $ref: "#/components/schemas/Inventario" } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /inventory/low-stock:
+    get:
+      tags: [Reposición]
+      summary: Productos agotados o con stock bajo
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { type: array, items: { $ref: "#/components/schemas/Inventario" } } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+  /inventory/replenishment:
+    get:
+      tags: [Reposición]
+      summary: Productos a reponer con la cantidad sugerida
+      description: "Primero los agotados."
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { allOf: [ { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { type: array, items: { $ref: "#/components/schemas/Inventario" } } } }, { type: object, required: [summary], properties: { summary: { type: object, properties: { products: { type: integer }, out_of_stock: { type: integer }, low_stock: { type: integer }, without_maximum: { type: integer }, suggested_units: { type: integer } } } } } ] } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+  /inventory/check-availability:
+    post:
+      tags: [Existencias]
+      summary: Comprobar si hay existencias suficientes
+      description: "Solo consulta: no reserva ni mueve el stock."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, minItems: 1, items: { $ref: "#/components/schemas/Cantidad" } } } } } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { allOf: [ { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { type: array, items: { type: object, properties: { product_id: { type: integer }, requested_quantity: { type: integer }, available_quantity: { type: integer }, available: { type: boolean } } } } } }, { type: object, required: [all_available], properties: { all_available: { type: boolean } } } ] } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /inventory/operations:
+    post:
+      tags: [Movimientos]
+      summary: Aplicar una recepción o una devolución a proveedor
+      description: "La usa ms-purchase. Aplica todos los productos o ninguno. Si el operation_id ya se aplicó responde 200 con repeated en true. Solo Administrator."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Operacion" } } }
+      responses:
+        "201":
+          description: Aplicada
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { type: array, items: { $ref: "#/components/schemas/Movimiento" } } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /inventory/{productId}:
+    get:
+      tags: [Existencias]
+      summary: Existencias de un producto
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { $ref: "#/components/schemas/Inventario" } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+    put:
+      tags: [Existencias]
+      summary: Cambiar el stock mínimo, el máximo o la ubicación
+      description: "La cantidad solo cambia con movimientos. Solo Administrator."
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/InventarioParametros" } } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { $ref: "#/components/schemas/Inventario" } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /inventory/{productId}/movements:
+    post:
+      tags: [Movimientos]
+      summary: Registrar una entrada, salida, ajuste o devolución de cliente
+      description: "422 también si no hay stock suficiente."
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MovimientoNuevo" } } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, inventory, movement], properties: { success: { type: boolean }, message: { type: string }, inventory: { $ref: "#/components/schemas/Inventario" }, movement: { $ref: "#/components/schemas/Movimiento" } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /movements:
+    get:
+      tags: [Movimientos]
+      summary: Listar movimientos
+      description: "Los más recientes primero, de 20 en 20."
+      parameters:
+        - { $ref: "#/components/parameters/page" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { allOf: [ { $ref: "#/components/schemas/Paginacion" }, { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Movimiento" } } } } ] } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+  /movements/{id}:
+    get:
+      tags: [Movimientos]
+      summary: Consultar un movimiento
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { $ref: "#/components/schemas/Movimiento" } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+  /products/{productId}/movements:
+    get:
+      tags: [Movimientos]
+      summary: Movimientos de un producto
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: integer } }
+        - { $ref: "#/components/parameters/page" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { allOf: [ { $ref: "#/components/schemas/Paginacion" }, { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Movimiento" } } } } ] } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+  /health:
+    get:
+      tags: [Salud]
+      summary: Estado del servicio
+      description: "Interno: lo usan otros servicios y el gateway no lo publica."
+      security: []
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [service, status], properties: { service: { type: string }, status: { type: string, example: ok } } } } }
+components:
+  securitySchemes:
+    token: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    page: { name: page, in: query, schema: { type: integer, default: 1 } }
+  responses:
+    Mensaje:
+      description: Operación realizada
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    NoAutenticado:
+      description: Sin token, o token inválido, vencido o anulado
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    SinPermiso:
+      description: El rol no tiene permiso
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    NoExiste:
+      description: No existe
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    Invalido:
+      description: Datos no válidos o regla de negocio incumplida
+      content: { application/json: { schema: { $ref: "#/components/schemas/Errores" } } }
+  schemas:
+    Mensaje:
+      type: object
+      properties:
+        message: { type: string }
+    Errores:
+      type: object
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          description: Mensajes por campo
+          additionalProperties: { type: array, items: { type: string } }
+    Paginacion:
+      type: object
+      required: [current_page, data, last_page, per_page, total]
+      properties:
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+        data: { type: array, items: {} }
+    Inventario:
+      type: object
+      required: [id, product_id, quantity, minimum_stock, status]
+      properties:
+        id: { type: integer }
+        product_id: { type: integer }
+        sku: { type: string, nullable: true }
+        quantity: { type: integer }
+        minimum_stock: { type: integer }
+        maximum_stock: { type: integer, nullable: true }
+        location: { type: string, nullable: true }
+        status: { type: string, enum: [disponible, stock_bajo, agotado], description: "Verde: stock > mínimo. Amarillo: entre 1 y el mínimo. Rojo: 0" }
+        suggested_quantity: { type: integer, nullable: true, description: "Stock máximo - stock actual. Nulo si no requiere reposición o no tiene máximo" }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    InventarioParametros:
+      type: object
+      properties:
+        sku: { type: string, nullable: true, maxLength: 255 }
+        minimum_stock: { type: integer, minimum: 0, default: 5, example: 10 }
+        maximum_stock: { type: integer, nullable: true, description: Debe ser mayor que el mínimo, example: 100 }
+        location: { type: string, nullable: true, maxLength: 255, example: Estante A1 }
+    InventarioNuevo:
+      allOf:
+        - { $ref: "#/components/schemas/InventarioParametros" }
+        - type: object
+          required: [product_id, quantity]
+          properties:
+            product_id: { type: integer }
+            quantity: { type: integer, minimum: 0, example: 50 }
+    Cantidad:
+      type: object
+      required: [product_id, quantity]
+      properties:
+        product_id: { type: integer }
+        quantity: { type: integer, minimum: 1 }
+    Movimiento:
+      type: object
+      required: [id, product_id, type, quantity, previous_stock, new_stock]
+      properties:
+        id: { type: integer }
+        product_id: { type: integer }
+        type: { type: string, enum: [entry, exit, adjustment] }
+        concept: { type: string, nullable: true, description: "purchase_receipt, customer_return o supplier_return; nulo si fue manual" }
+        quantity: { type: integer }
+        previous_stock: { type: integer }
+        new_stock: { type: integer }
+        description: { type: string, nullable: true, description: Motivo }
+        reference_id: { type: integer, nullable: true }
+        reference: { type: string, nullable: true, example: OC-12 }
+        user_id: { type: integer, nullable: true, description: Usuario responsable }
+        operation_id: { type: string, format: uuid, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    MovimientoNuevo:
+      type: object
+      required: [type, quantity]
+      properties:
+        type: { type: string, enum: [entry, exit, adjustment, customer_return] }
+        quantity: { type: integer, minimum: 1, description: "En un ajuste es el stock final, no la diferencia", example: 5 }
+        description: { type: string, maxLength: 255, description: Obligatoria en customer_return, example: Venta mostrador }
+        reference_id: { type: integer, nullable: true }
+        reference: { type: string, nullable: true, maxLength: 100 }
+    Operacion:
+      type: object
+      required: [operation_id, concept, reference, items]
+      properties:
+        operation_id: { type: string, format: uuid, description: Repetirlo no mueve el stock otra vez }
+        concept: { type: string, enum: [purchase_receipt, supplier_return] }
+        reference: { type: string, maxLength: 100, example: OC-12 }
+        description: { type: string, nullable: true, maxLength: 255 }
+        items: { type: array, minItems: 1, items: { $ref: "#/components/schemas/Cantidad" } }

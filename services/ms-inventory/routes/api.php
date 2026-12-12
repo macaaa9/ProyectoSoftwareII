@@ -52,3 +52,7 @@ Route::get('/products/{productId}/movements', [
     StockMovementController::class,
     'byProduct'
 ]);
+
+// Documentación de la API (RNF08). El gateway la publica en /api/inventory/docs
+Route::get('/docs', fn () => response()->file(resource_path('docs/docs.html')));
+Route::get('/openapi.yaml', fn () => response()->file(resource_path('docs/openapi.yaml'), ['Content-Type' => 'application/yaml']));

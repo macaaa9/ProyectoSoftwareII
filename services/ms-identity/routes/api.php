@@ -18,3 +18,7 @@ Route::middleware('jwt')->group(function () {
 
 Route::apiResource('roles', RoleController::class);
 Route::apiResource('users', UserController::class);
+
+// Documentación de la API (RNF08). El gateway la publica en /api/identity/docs
+Route::get('/docs', fn () => response()->file(resource_path('docs/docs.html')));
+Route::get('/openapi.yaml', fn () => response()->file(resource_path('docs/openapi.yaml'), ['Content-Type' => 'application/yaml']));

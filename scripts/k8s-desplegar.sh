@@ -68,6 +68,12 @@ paso "Esquema inmutable de ms-auditoria"
 kubectl -n "$NS" exec -i mysql-0 -- sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -h127.0.0.1 -uroot --default-character-set=utf8mb4' \
   < services/ms-auditoria/sql/schema.sql
 
+# Las imagenes nuevas llevan la misma etiqueta: sin reiniciar, los pods seguirian con el codigo anterior
+if [[ "${1:-}" != "--sin-build" ]]; then
+  paso "Reiniciando los pods con las imagenes nuevas"
+  kubectl -n "$NS" rollout restart deployment "${!CARPETAS[@]}" ms-auditoria-worker ms-reportes-worker
+fi
+
 # 4. Microservicios listos
 for d in frontend gateway identity catalog inventory purchase mailpit notifications ms-auditoria ms-auditoria-worker ms-reportes ms-reportes-worker; do
   kubectl -n "$NS" rollout status "deployment/$d" --timeout=300s

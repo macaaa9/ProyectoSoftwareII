@@ -8,7 +8,9 @@ info:
     DevolucionProveedorRegistrada). La API es de solo lectura: PUT, PATCH y DELETE responden 405.
     Acceso únicamente a través del API Gateway (que valida el JWT).
 servers:
-  - url: /
+  - { url: /api, description: API Gateway }
+security:
+  - token: []
 paths:
   /auditoria:
     get:
@@ -53,14 +55,20 @@ paths:
     put: { summary: No permitido (inmutable), responses: { "405": { $ref: "#/components/responses/Error" } } }
     delete: { summary: No permitido (inmutable), responses: { "405": { $ref: "#/components/responses/Error" } } }
   /health:
+    servers: [{ url: /api/auditoria }]
     get:
+      security: []
       summary: Readiness (verifica la BD). Usado por Kubernetes y Consul.
       responses: { "200": { description: OK }, "503": { description: BD no disponible } }
   /health/live:
+    servers: [{ url: /api/auditoria }]
     get:
+      security: []
       summary: Liveness
       responses: { "200": { description: OK } }
 components:
+  securitySchemes:
+    token: { type: http, scheme: bearer, bearerFormat: JWT }
   schemas:
     Registro:
       type: object

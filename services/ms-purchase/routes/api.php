@@ -17,3 +17,7 @@ Route::patch('/purchase-orders/{purchaseOrder}/status', [PurchaseOrderController
 Route::post('/purchase-orders/{purchaseOrder}/receipts', [OrderStockController::class, 'receive']);
 Route::post('/purchase-orders/{purchaseOrder}/returns', [OrderStockController::class, 'returnToSupplier']);
 Route::post('/purchase-orders/{purchaseOrder}/confirm-pending', [OrderStockController::class, 'confirmPending']);
+
+// Documentación de la API (RNF08). El gateway la publica en /api/purchase/docs
+Route::get('/docs', fn () => response()->file(resource_path('docs/docs.html')));
+Route::get('/openapi.yaml', fn () => response()->file(resource_path('docs/openapi.yaml'), ['Content-Type' => 'application/yaml']));

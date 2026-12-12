@@ -24,6 +24,20 @@ class ProxyController extends Controller
         return $this->forward($request, 'identity');
     }
 
+    // Documentacion OpenAPI de un microservicio Laravel
+    public function docs(Request $request, string $servicio, string $archivo): Response
+    {
+        return $this->forward($request, $servicio, "api/$archivo");
+    }
+
+    // Enlaces a la documentacion de todos los microservicios
+    public function docsIndex(): Response
+    {
+        return response()->view('docs', [
+            'servicios' => ['identity', 'catalog', 'inventory', 'purchase', 'notifications', 'auditoria', 'reportes'],
+        ]);
+    }
+
     // ==========================================
     // IDENTITY - ROLES
     // ==========================================

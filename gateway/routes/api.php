@@ -12,6 +12,12 @@ Route::post('/auth/login', [ProxyController::class, 'login']);
 Route::post('/auth/forgot-password', [ProxyController::class, 'auth']);
 Route::post('/auth/reset-password', [ProxyController::class, 'auth']);
 
+// Documentacion de las API (RNF08). La de auditoria y reportes esta en RUTAS_PUBLICAS de JwtMiddleware
+Route::get('/docs', [ProxyController::class, 'docsIndex']);
+Route::get('/{servicio}/{archivo}', [ProxyController::class, 'docs'])
+    ->whereIn('servicio', ['identity', 'catalog', 'inventory', 'purchase', 'notifications'])
+    ->whereIn('archivo', ['docs', 'openapi.yaml']);
+
 
 // ==========================================
 // PROTECTED ROUTES

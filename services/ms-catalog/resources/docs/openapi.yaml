@@ -1,0 +1,229 @@
+openapi: 3.0.3
+info:
+  title: ms-catalog · Papiers
+  version: 1.0.0
+  description: |
+    Productos y categorías (RF01, RF02, RF12). Cada cambio de un producto publica el evento ProductoActualizado.
+    Se usa a través del API Gateway. Salvo donde se indica, exige el token que entrega `POST /auth/login`.
+    "Solo Administrator": con otro rol, el gateway responde 403.
+servers:
+  - { url: /api, description: API Gateway }
+security:
+  - token: []
+paths:
+  /products:
+    get:
+      tags: [Productos]
+      summary: Buscar y filtrar productos
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: "Busca en el nombre o el código" }
+        - { name: category_id, in: query, schema: { type: integer } }
+        - { name: supplier_id, in: query, schema: { type: integer } }
+        - { name: active, in: query, schema: { type: integer, enum: [0, 1], default: 1 }, description: "Por defecto, solo los activos" }
+        - { name: ids, in: query, schema: { type: string }, description: "Productos concretos, separados por comas: 1,2,3" }
+        - { $ref: "#/components/parameters/page" }
+        - { $ref: "#/components/parameters/per_page" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { allOf: [ { $ref: "#/components/schemas/Paginacion" }, { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Producto" } } } } ] } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+    post:
+      tags: [Productos]
+      summary: Crear un producto
+      description: "Solo Administrator."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProductoNuevo" } } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/Producto" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /products/{id}:
+    get:
+      tags: [Productos]
+      summary: Consultar un producto
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Producto" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+    put:
+      tags: [Productos]
+      summary: Editar un producto
+      description: "Solo se cambian los campos enviados. Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProductoCambios" } } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Producto" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+        "422": { $ref: "#/components/responses/Invalido" }
+    delete:
+      tags: [Productos]
+      summary: Dar de baja un producto
+      description: "No lo borra: queda inactivo. Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200": { $ref: "#/components/responses/Mensaje" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+  /categories:
+    get:
+      tags: [Categorías]
+      summary: Listar categorías y subcategorías
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Categoria" } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+    post:
+      tags: [Categorías]
+      summary: Crear una categoría o subcategoría
+      description: "Solo Administrator."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CategoriaDatos" } } }
+      responses:
+        "201":
+          description: Creada
+          content: { application/json: { schema: { $ref: "#/components/schemas/Categoria" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /categories/{id}:
+    put:
+      tags: [Categorías]
+      summary: Editar una categoría
+      description: "Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CategoriaDatos" } } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Categoria" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+        "422": { $ref: "#/components/responses/Invalido" }
+components:
+  securitySchemes:
+    token: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    page: { name: page, in: query, schema: { type: integer, default: 1 } }
+    per_page: { name: per_page, in: query, schema: { type: integer, default: 15, maximum: 100 } }
+  responses:
+    Mensaje:
+      description: Operación realizada
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    NoAutenticado:
+      description: Sin token, o token inválido, vencido o anulado
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    SinPermiso:
+      description: El rol no tiene permiso
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    NoExiste:
+      description: No existe
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    Invalido:
+      description: Datos no válidos o regla de negocio incumplida
+      content: { application/json: { schema: { $ref: "#/components/schemas/Errores" } } }
+  schemas:
+    Mensaje:
+      type: object
+      properties:
+        message: { type: string }
+    Errores:
+      type: object
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          description: Mensajes por campo
+          additionalProperties: { type: array, items: { type: string } }
+    Paginacion:
+      type: object
+      required: [current_page, data, last_page, per_page, total]
+      properties:
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+        data: { type: array, items: {} }
+    Categoria:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer }
+        name: { type: string, example: Cuadernos }
+        parent_id: { type: integer, nullable: true, description: Categoría padre }
+        parent:
+          type: object
+          nullable: true
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    CategoriaDatos:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 255, description: Único }
+        parent_id: { type: integer, nullable: true }
+    Producto:
+      type: object
+      required: [id, code, name, category_id, unit, price]
+      properties:
+        id: { type: integer }
+        code: { type: string, example: CUA-100 }
+        name: { type: string, example: Cuaderno 100 hojas }
+        description: { type: string, nullable: true }
+        category_id: { type: integer }
+        unit: { type: string, example: unidad }
+        price: { type: string, description: Decimal con 2 cifras, example: "4500.00" }
+        supplier_id: { type: integer, nullable: true, description: Proveedor de ms-purchase }
+        active: { type: boolean }
+        category:
+          type: object
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    ProductoDatos:
+      type: object
+      properties:
+        code: { type: string, maxLength: 50, description: Único, example: CUA-100 }
+        name: { type: string, maxLength: 255, example: Cuaderno 100 hojas }
+        description: { type: string, nullable: true }
+        category_id: { type: integer, example: 1 }
+        unit: { type: string, maxLength: 30, example: unidad }
+        price: { type: number, minimum: 0, example: 4500 }
+        supplier_id: { type: integer, nullable: true }
+    ProductoNuevo:
+      allOf:
+        - { $ref: "#/components/schemas/ProductoDatos" }
+        - { type: object, required: [code, name, category_id, unit, price] }
+    ProductoCambios:
+      allOf:
+        - { $ref: "#/components/schemas/ProductoDatos" }
+        - { type: object, properties: { active: { type: boolean, description: true lo reactiva } } }

@@ -1,0 +1,380 @@
+openapi: 3.0.3
+info:
+  title: ms-purchase · Papiers
+  version: 1.0.0
+  description: |
+    Proveedores, órdenes de compra, recepción de mercancía y devoluciones a proveedor (RF03, RF06, RF13).
+    Valida los productos con ms-catalog y mueve el stock con ms-inventory, por REST.
+    Se usa a través del API Gateway. Salvo donde se indica, exige el token que entrega `POST /auth/login`.
+    "Solo Administrator": con otro rol, el gateway responde 403.
+servers:
+  - { url: /api, description: API Gateway }
+security:
+  - token: []
+paths:
+  /suppliers:
+    get:
+      tags: [Proveedores]
+      summary: Buscar proveedores
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: "Busca en el nombre o el NIT" }
+        - { name: active, in: query, schema: { type: integer, enum: [0, 1], default: 1 }, description: "Por defecto, solo los activos" }
+        - { $ref: "#/components/parameters/page" }
+        - { $ref: "#/components/parameters/per_page" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { allOf: [ { $ref: "#/components/schemas/Paginacion" }, { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Proveedor" } } } } ] } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+    post:
+      tags: [Proveedores]
+      summary: Registrar un proveedor
+      description: "Solo Administrator."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProveedorNuevo" } } }
+      responses:
+        "201":
+          description: Registrado
+          content: { application/json: { schema: { $ref: "#/components/schemas/Proveedor" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /suppliers/{id}:
+    get:
+      tags: [Proveedores]
+      summary: Consultar un proveedor y sus productos
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Proveedor" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+    put:
+      tags: [Proveedores]
+      summary: Editar un proveedor
+      description: "Solo se cambian los campos enviados. Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProveedorCambios" } } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Proveedor" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+        "422": { $ref: "#/components/responses/Invalido" }
+    delete:
+      tags: [Proveedores]
+      summary: Dar de baja un proveedor
+      description: "No lo borra: queda inactivo. Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200": { $ref: "#/components/responses/Mensaje" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+  /suppliers/{id}/products:
+    post:
+      tags: [Proveedores]
+      summary: Asociar productos a un proveedor
+      description: "Cada producto debe existir y estar activo en ms-catalog. Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [product_ids], properties: { product_ids: { type: array, minItems: 1, items: { type: integer }, example: [1, 2] } } } } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Proveedor" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+        "422": { $ref: "#/components/responses/Invalido" }
+        "502": { $ref: "#/components/responses/NoDisponible" }
+        "503": { $ref: "#/components/responses/NoDisponible" }
+  /purchase-orders:
+    get:
+      tags: [Órdenes de compra]
+      summary: Listar órdenes
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, sent, partially_received, received, cancelled] } }
+        - { name: supplier_id, in: query, schema: { type: integer } }
+        - { $ref: "#/components/parameters/page" }
+        - { $ref: "#/components/parameters/per_page" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { allOf: [ { $ref: "#/components/schemas/Paginacion" }, { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Orden" } } } } ] } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+    post:
+      tags: [Órdenes de compra]
+      summary: Crear una orden
+      description: "Solo Administrator."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/OrdenNueva" } } }
+      responses:
+        "201":
+          description: Creada
+          content: { application/json: { schema: { $ref: "#/components/schemas/OrdenDetalle" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/Invalido" }
+        "502": { $ref: "#/components/responses/NoDisponible" }
+        "503": { $ref: "#/components/responses/NoDisponible" }
+  /purchase-orders/{id}:
+    get:
+      tags: [Órdenes de compra]
+      summary: Consultar una orden con sus recepciones y devoluciones
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/OrdenDetalle" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+  /purchase-orders/{id}/status:
+    patch:
+      tags: [Órdenes de compra]
+      summary: Enviar o cancelar una orden
+      description: "Se envía una orden pendiente y se cancela una pendiente o enviada. Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string, enum: [sent, cancelled] } } } } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Orden" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /purchase-orders/{id}/receipts:
+    post:
+      tags: [Órdenes de compra]
+      summary: Recibir mercancía
+      description: "Completa o por partes; suma al stock. 409: hay una operación sin confirmar. 503: ms-inventory no respondió y la operación quedó pendiente. Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, minItems: 1, items: { $ref: "#/components/schemas/Cantidad" } }, note: { type: string, nullable: true, maxLength: 255 } } } } }
+      responses:
+        "201":
+          description: Recibida
+          content: { application/json: { schema: { $ref: "#/components/schemas/OrdenDetalle" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/Invalido" }
+        "503": { $ref: "#/components/responses/NoDisponible" }
+  /purchase-orders/{id}/returns:
+    post:
+      tags: [Órdenes de compra]
+      summary: Devolver productos al proveedor
+      description: "Hasta lo recibido menos lo ya devuelto; resta del stock. Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [product_id, quantity, reason], properties: { product_id: { type: integer }, quantity: { type: integer, minimum: 1 }, reason: { type: string, maxLength: 255, example: Empaque roto } } } } }
+      responses:
+        "201":
+          description: Devuelta
+          content: { application/json: { schema: { $ref: "#/components/schemas/OrdenDetalle" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+        "422": { $ref: "#/components/responses/Invalido" }
+        "503": { $ref: "#/components/responses/NoDisponible" }
+  /purchase-orders/{id}/confirm-pending:
+    post:
+      tags: [Órdenes de compra]
+      summary: Reintentar la operación que quedó pendiente
+      description: "No mueve el stock dos veces. Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/OrdenDetalle" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+        "422": { $ref: "#/components/responses/Invalido" }
+        "503": { $ref: "#/components/responses/NoDisponible" }
+components:
+  securitySchemes:
+    token: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    page: { name: page, in: query, schema: { type: integer, default: 1 } }
+    per_page: { name: per_page, in: query, schema: { type: integer, default: 15, maximum: 100 } }
+  responses:
+    Mensaje:
+      description: Operación realizada
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    NoAutenticado:
+      description: Sin token, o token inválido, vencido o anulado
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    SinPermiso:
+      description: El rol no tiene permiso
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    NoExiste:
+      description: No existe
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    Conflicto:
+      description: El estado actual no permite la operación
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    Invalido:
+      description: Datos no válidos o regla de negocio incumplida
+      content: { application/json: { schema: { $ref: "#/components/schemas/Errores" } } }
+    NoDisponible:
+      description: Otro servicio del que depende no responde
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+  schemas:
+    Mensaje:
+      type: object
+      properties:
+        message: { type: string }
+    Errores:
+      type: object
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          description: Mensajes por campo
+          additionalProperties: { type: array, items: { type: string } }
+    Paginacion:
+      type: object
+      required: [current_page, data, last_page, per_page, total]
+      properties:
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+        data: { type: array, items: {} }
+    Proveedor:
+      type: object
+      required: [id, name, tax_id]
+      properties:
+        id: { type: integer }
+        name: { type: string, example: Distribuidora Andina }
+        tax_id: { type: string, description: NIT, example: 900123456-7 }
+        phone: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        active: { type: boolean }
+        supplier_products_count: { type: integer, description: Solo en el listado }
+        supplier_products:
+          type: array
+          description: Productos asociados. Solo en el detalle
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              supplier_id: { type: integer }
+              product_id: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    ProveedorDatos:
+      type: object
+      properties:
+        name: { type: string, maxLength: 255, example: Distribuidora Andina }
+        tax_id: { type: string, maxLength: 30, description: NIT único, example: 900123456-7 }
+        phone: { type: string, nullable: true, maxLength: 30 }
+        email: { type: string, format: email, nullable: true }
+    ProveedorNuevo:
+      allOf:
+        - { $ref: "#/components/schemas/ProveedorDatos" }
+        - { type: object, required: [name, tax_id] }
+    ProveedorCambios:
+      allOf:
+        - { $ref: "#/components/schemas/ProveedorDatos" }
+        - { type: object, properties: { active: { type: boolean, description: true lo reactiva } } }
+    Orden:
+      type: object
+      required: [id, supplier_id, status, total]
+      properties:
+        id: { type: integer }
+        supplier_id: { type: integer }
+        status: { type: string, enum: [pending, sent, partially_received, received, cancelled] }
+        total: { type: string, example: "45000.00" }
+        supplier:
+          type: object
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    OrdenDetalle:
+      allOf:
+        - { $ref: "#/components/schemas/Orden" }
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: integer }
+                  product_id: { type: integer }
+                  quantity: { type: integer }
+                  received_quantity: { type: integer }
+                  pending_quantity: { type: integer }
+                  unit_price: { type: string, example: "4500.00" }
+            receipts:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: integer }
+                  items: { type: array, items: { $ref: "#/components/schemas/Cantidad" } }
+                  note: { type: string, nullable: true }
+                  user_id: { type: integer, nullable: true }
+                  status: { type: string, enum: [pending, completed] }
+            returns:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: integer }
+                  product_id: { type: integer }
+                  quantity: { type: integer }
+                  reason: { type: string }
+                  user_id: { type: integer, nullable: true }
+                  status: { type: string, enum: [pending, completed] }
+    OrdenNueva:
+      type: object
+      required: [supplier_id, items]
+      properties:
+        supplier_id: { type: integer }
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [product_id, quantity, unit_price]
+            properties:
+              product_id: { type: integer }
+              quantity: { type: integer, minimum: 1, example: 10 }
+              unit_price: { type: number, minimum: 0, example: 4500 }
+    Cantidad:
+      type: object
+      required: [product_id, quantity]
+      properties:
+        product_id: { type: integer }
+        quantity: { type: integer, minimum: 1 }

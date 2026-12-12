@@ -305,7 +305,7 @@ El API Gateway valida el JWT de **todas** las peticiones antes de reenviarlas (`
 | Ruta | Requiere |
 |---|---|
 | `POST /api/auth/login` | nada (emite el token) |
-| `/api/reportes/health`, `/api/auditoria/health`, `/docs`, `/openapi.yaml` | nada (salud y documentación) |
+| `/api/docs`, `/api/<servicio>/docs`, `/api/<servicio>/openapi.yaml`, `/api/reportes/health`, `/api/auditoria/health` | nada (documentación y salud) |
 | `/api/users`, `/api/roles` | token con rol **Administrator** (otro rol → 403) |
 | Crear, editar o borrar productos, categorías, proveedores, órdenes de compra, altas y parámetros de inventario, y notificaciones | token con rol **Administrator** (otro rol → 403) |
 | Consultas (`GET`), `POST /api/inventory/{id}/movements`, `POST /api/inventory/check-availability` y `PATCH /api/notifications/{id}/read` | token válido de cualquier rol |
@@ -315,6 +315,16 @@ Se comprueba con `bash scripts/probar-jwt.sh` y con `php artisan test` en `gatew
 Sin token, o con un token inválido o expirado, el gateway responde **401** y la petición no llega al microservicio.
 El token lo firma ms-identity (HS256) y el gateway lo verifica con el mismo `JWT_SECRET` (Secret `laravel-secretos` en Kubernetes).
 Con un token válido, el gateway reenvía al microservicio `X-User-Id` y `X-User-Role`.
+
+## Documentación de la API
+
+Cada microservicio publica su documento OpenAPI y su página Swagger. El índice está en `/api/docs` del gateway y enlaza las siete:
+`identity`, `catalog`, `inventory`, `purchase`, `notifications`, `auditoria` y `reportes` (por ejemplo, `/api/catalog/docs`).
+
+Para probar una operación: ejecutar `POST /auth/login` en `/api/identity/docs`, copiar el `access_token` y pegarlo en **Authorize**.
+Swagger se carga de Internet (unpkg.com); sin conexión se puede leer `/api/<servicio>/openapi.yaml`.
+
+En los servicios Laravel, `php artisan test` falla si se agrega una ruta y no se documenta en `resources/docs/openapi.yaml`.
 
 ## Ejemplo de flujo completo
 
