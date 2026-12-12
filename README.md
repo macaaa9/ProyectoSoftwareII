@@ -124,7 +124,8 @@ Los manifiestos están en [`k8s/`](k8s/) y todo se despliega en el namespace `pa
 | `00-namespace.yaml` | Namespace | Aísla todo el sistema en `papiers` |
 | `01-config-comun.yaml` | ConfigMap `laravel-comun`, Secret `laravel-secretos` | Variables comunes de los servicios Laravel: `APP_KEY`, `JWT_SECRET`, RabbitMQ y logs a `stderr` |
 | `infra-dev.yaml` | StatefulSet + Service `mysql`, Deployments + Services `rabbitmq` y `consul` | MySQL con un volumen persistente (PVC) y un esquema y usuario propios por servicio. También el broker de eventos y el descubrimiento de servicios |
-| `gateway.yaml` | Deployment + Service **NodePort 30000** | API Gateway: el **único** servicio expuesto fuera del clúster |
+| `gateway.yaml` | Deployment + Service **NodePort 30000** | API Gateway: la **única** entrada a los microservicios |
+| `frontend.yaml` | Deployment + Service **NodePort 30006** | Página web. Pide todos los datos al gateway |
 | `identity.yaml`, `catalog.yaml`, `inventory.yaml`, `notifications.yaml` | Secret + Deployment + Service ClusterIP | Microservicios Laravel |
 | `mailpit.yaml` | Deployment + Service ClusterIP + NetworkPolicy | Buzón de correo de pruebas |
 | `purchase.yaml` | ConfigMap, Secret, PVC, StatefulSet `mysql-purchase`, Deployment + Service | ms-purchase con su propia instancia de MySQL |
@@ -165,6 +166,7 @@ El script detecta si el clúster es minikube o kind y les carga las imágenes. E
 
 ```bash
 # 1. Construir una imagen por microservicio
+docker build -t papiers/frontend:1.0      frontend
 docker build -t papiers/gateway:1.0       gateway
 docker build -t papiers/identity:1.0      services/ms-identity
 docker build -t papiers/catalog:1.0       services/ms-catalog
@@ -201,13 +203,13 @@ el usuario de la aplicación solo puede insertar y consultar, y unos triggers re
 
 ### Acceso
 
-Solo el gateway es accesible desde fuera del clúster:
+Desde fuera del clúster solo se llega a la página web y al gateway. Los microservicios no se publican:
 
-| Clúster | URL del API |
-|---|---|
-| Docker Desktop | `http://localhost:30000/api` |
-| minikube | `minikube service gateway -n papiers --url` y se agrega `/api` |
-| Cualquiera | `kubectl -n papiers port-forward svc/gateway 8000:8000` → `http://localhost:8000/api` |
+| Clúster | Página web | URL del API |
+|---|---|---|
+| Docker Desktop | `http://localhost:30006` | `http://localhost:30000/api` |
+| minikube | `minikube service frontend -n papiers --url` | `minikube service gateway -n papiers --url` y se agrega `/api` |
+| Cualquiera | `kubectl -n papiers port-forward svc/frontend 8006:8000` → `http://localhost:8006` | `kubectl -n papiers port-forward svc/gateway 8000:8000` → `http://localhost:8000/api` |
 
 ```bash
 curl http://localhost:30000/api/reportes/health
@@ -270,6 +272,10 @@ Aplicación Laravel + Bootstrap (`frontend/`) que consume **solo el API Gateway*
 | Kardex | Quién, cuándo y qué movimiento se hizo (`/auditoria`) | RF10 |
 
 Si el token expira, el frontend cierra la sesión y vuelve al login.
+
+En Kubernetes se despliega con el resto del sistema (`k8s/frontend.yaml`, ver [Acceso](#acceso)). Las sesiones se guardan en el pod: si se reemplaza, hay que volver a entrar.
+
+Para desarrollar, sin reconstruir la imagen en cada cambio:
 
 ```bash
 bash scripts/frontend-demo.sh          # con el gateway de minikube → http://127.0.0.1:8006
@@ -417,6 +423,7 @@ Se importan en Thunder Client desde **Collections → Import → Postman**.
 
 ```
 ├── docker-compose.yml          # Entorno de desarrollo local
+├── frontend/                   # Página web (Laravel + Bootstrap)
 ├── gateway/                    # API Gateway (Laravel)
 ├── services/
 │   ├── ms-identity/            # Laravel
