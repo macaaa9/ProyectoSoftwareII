@@ -1,0 +1,10 @@
+# Optimización que miden las pruebas de rendimiento: el gateway y ms-identity atienden 4 peticiones en paralelo
+# en vez de 1. --no-reload es necesario para que Laravel respete PHP_CLI_SERVER_WORKERS.
+services:
+  gateway:
+    command: &servidor ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000", "--no-reload"]
+    environment: &procesos
+      PHP_CLI_SERVER_WORKERS: "4"
+  identity:
+    command: *servidor
+    environment: *procesos
