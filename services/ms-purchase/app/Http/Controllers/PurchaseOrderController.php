@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Services\CatalogClient;
+use App\Services\EventPublisher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,8 +13,32 @@ use Illuminate\Validation\Rule;
 
 class PurchaseOrderController extends Controller
 {
-    public function __construct(private CatalogClient $catalog)
+    // Cambios que se auditan (RNF18). Las recepciones y devoluciones las audita ms-inventory, que mueve el stock
+    private const ACCIONES = [
+        PurchaseOrder::PENDING => 'creada',
+        PurchaseOrder::SENT => 'enviada',
+        PurchaseOrder::CANCELLED => 'cancelada',
+    ];
+
+    public function __construct(private CatalogClient $catalog, private EventPublisher $events)
     {
+    }
+
+    // Evento asíncrono hacia ms-auditoria, solo si la transacción confirma
+    private function auditar(PurchaseOrder $order, Request $request): void
+    {
+        $accion = self::ACCIONES[$order->status];
+        $usuario = $request->header('X-User-Id');
+
+        $datos = [
+            'orden_id' => $order->id,
+            'accion' => $accion,
+            'motivo' => "Orden $accion · {$order->supplier->name}",
+            'usuario_id' => is_numeric($usuario) ? (int) $usuario : null,
+            'items' => $order->items->map(fn ($i) => ['producto_id' => $i->product_id, 'cantidad' => $i->quantity])->all(),
+        ];
+
+        DB::afterCommit(fn () => $this->events->publish('compras.orden.registrada', 'OrdenCompraRegistrada', $datos));
     }
 
     // GET /api/purchase-orders?status=&supplier_id=&per_page=
@@ -56,7 +81,7 @@ class PurchaseOrderController extends Controller
             $this->catalog->assertProductActive((int) $item['product_id']);
         }
 
-        $order = DB::transaction(function () use ($data) {
+        $order = DB::transaction(function () use ($data, $request) {
             $total = collect($data['items'])
                 ->sum(fn ($item) => $item['quantity'] * $item['unit_price']);
 
@@ -67,6 +92,7 @@ class PurchaseOrderController extends Controller
             ]);
 
             $order->items()->createMany($data['items']);
+            $this->auditar($order, $request);
 
             return $order;
         });
@@ -76,7 +102,7 @@ class PurchaseOrderController extends Controller
 
     public function show(PurchaseOrder $purchaseOrder): JsonResponse
     {
-        return response()->json($purchaseOrder->load('supplier:id,name', 'items'));
+        return response()->json($purchaseOrder->detail());
     }
 
     // PATCH /api/purchase-orders/{id}/status  (sent or cancelled)
@@ -86,14 +112,20 @@ class PurchaseOrderController extends Controller
             'status' => ['required', Rule::in([PurchaseOrder::SENT, PurchaseOrder::CANCELLED])],
         ]);
 
-        if (! $purchaseOrder->canChangeTo($data['status'])) {
-            return response()->json([
-                'message' => "Cannot change an order from {$purchaseOrder->status} to {$data['status']}",
-            ], 422);
-        }
+        // Bloqueada: no se puede cancelar una orden mientras se está recibiendo
+        return DB::transaction(function () use ($purchaseOrder, $data, $request) {
+            $order = PurchaseOrder::lockForUpdate()->findOrFail($purchaseOrder->id);
 
-        $purchaseOrder->update(['status' => $data['status']]);
+            if (! $order->canChangeTo($data['status']) || $order->pendingOperation()) {
+                return response()->json([
+                    'message' => "Cannot change an order from {$order->status} to {$data['status']}",
+                ], 422);
+            }
 
-        return response()->json($purchaseOrder);
+            $order->update(['status' => $data['status']]);
+            $this->auditar($order, $request);
+
+            return response()->json($order->withoutRelations());
+        });
     }
 }

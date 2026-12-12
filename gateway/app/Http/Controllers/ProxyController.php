@@ -18,6 +18,26 @@ class ProxyController extends Controller
         return $this->forward($request, 'identity');
     }
 
+    // Cierre de sesion y contrasenas
+    public function auth(Request $request): Response
+    {
+        return $this->forward($request, 'identity');
+    }
+
+    // Documentacion OpenAPI de un microservicio Laravel
+    public function docs(Request $request, string $servicio, string $archivo): Response
+    {
+        return $this->forward($request, $servicio, "api/$archivo");
+    }
+
+    // Enlaces a la documentacion de todos los microservicios
+    public function docsIndex(): Response
+    {
+        return response()->view('docs', [
+            'servicios' => ['identity', 'catalog', 'inventory', 'purchase', 'notifications', 'auditoria', 'reportes'],
+        ]);
+    }
+
     // ==========================================
     // IDENTITY - ROLES
     // ==========================================
@@ -119,6 +139,16 @@ class ProxyController extends Controller
         return $this->forward($request, 'catalog');
     }
 
+    public function showCategory(Request $request): Response
+    {
+        return $this->forward($request, 'catalog');
+    }
+
+    public function deleteCategory(Request $request): Response
+    {
+        return $this->forward($request, 'catalog');
+    }
+
     public function updateCategory(Request $request): Response
     {
         return $this->forward($request, 'catalog');
@@ -131,6 +161,11 @@ class ProxyController extends Controller
     public function purchase(Request $request): Response
     {
         return $this->forward($request, 'purchase');
+    }
+
+    public function notifications(Request $request): Response
+    {
+        return $this->forward($request, 'notifications');
     }
 
     // ==========================================

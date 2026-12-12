@@ -11,7 +11,7 @@ class ApiService
     public function __construct()
     {
             $this->gateway = rtrim(
-            config('services.gateway_url', 'http://127.0.0.1:8000'),
+            config('services.papiers.gateway_url', 'http://127.0.0.1:8000'),
             '/'
         );
     }
@@ -31,6 +31,11 @@ class ApiService
         return $this->request('PUT', $endpoint, $data, $token);
     }
 
+    public function patch($endpoint, $data = [], $token = null)
+    {
+        return $this->request('PATCH', $endpoint, $data, $token);
+    }
+
     public function delete($endpoint, $token = null)
     {
         return $this->request('DELETE', $endpoint, [], $token);
@@ -45,9 +50,14 @@ class ApiService
             $request = $request->withToken($token);
         }
 
-        return $request->{$method}(
-            $this->gateway . '/api/' . ltrim($endpoint, '/'),
-            $data
-        );
+        $url = $this->gateway . '/api/' . ltrim($endpoint, '/');
+
+        // Con GET/DELETE sin datos no se pasa el segundo argumento: un array vacio
+        // reemplazaria el query string de la URL (?estado=...&pagina=...) y se perderian los filtros.
+        if (in_array($method, ['GET', 'DELETE'], true) && empty($data)) {
+            return $request->{$method}($url);
+        }
+
+        return $request->{$method}($url, $data);
     }
 }

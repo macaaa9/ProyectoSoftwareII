@@ -5,6 +5,38 @@ metadata: { name: mysql-root, namespace: papiers }
 type: Opaque
 stringData: { MYSQL_ROOT_PASSWORD: root }
 ---
+# Crea las bases de datos y los usuarios de cada servicio (solo corre la primera vez, con el disco vacío)
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: mysql-init, namespace: papiers }
+data:
+  init.sql: |
+    CREATE DATABASE IF NOT EXISTS papiers_identity;
+    CREATE DATABASE IF NOT EXISTS papiers_catalog;
+    CREATE DATABASE IF NOT EXISTS papiers_inventory;
+    CREATE DATABASE IF NOT EXISTS papiers_purchase;
+    CREATE DATABASE IF NOT EXISTS papiers_notifications;
+    CREATE DATABASE IF NOT EXISTS db_auditoria;
+    CREATE DATABASE IF NOT EXISTS db_reportes;
+
+    CREATE USER IF NOT EXISTS 'papiers'@'%' IDENTIFIED BY 'papiers123';
+    CREATE USER IF NOT EXISTS 'catalog'@'%' IDENTIFIED BY 'catalog_pw';
+    CREATE USER IF NOT EXISTS 'inventory'@'%' IDENTIFIED BY 'inventory_pw';
+    CREATE USER IF NOT EXISTS 'purchase'@'%' IDENTIFIED BY 'purchase_pw';
+    CREATE USER IF NOT EXISTS 'notifications'@'%' IDENTIFIED BY 'notifications_pw';
+    CREATE USER IF NOT EXISTS 'auditoria'@'%' IDENTIFIED BY 'auditoria_pass';
+    CREATE USER IF NOT EXISTS 'reportes'@'%' IDENTIFIED BY 'reportes_pass';
+
+    GRANT ALL ON papiers_identity.* TO 'papiers'@'%';
+    GRANT ALL ON papiers_catalog.* TO 'catalog'@'%';
+    GRANT ALL ON papiers_inventory.* TO 'inventory'@'%';
+    GRANT ALL ON papiers_purchase.* TO 'purchase'@'%';
+    GRANT ALL ON papiers_notifications.* TO 'notifications'@'%';
+    -- db_auditoria: la tabla, los triggers y el permiso (solo INSERT y SELECT) los crea
+    -- services/ms-auditoria/sql/schema.sql, que aplica scripts/k8s-desplegar.sh (RNF18)
+    GRANT ALL ON db_reportes.* TO 'reportes'@'%';
+    FLUSH PRIVILEGES;
+---
 apiVersion: apps/v1
 kind: StatefulSet
 metadata: { name: mysql, namespace: papiers }
@@ -22,9 +54,15 @@ spec:
           ports: [ { containerPort: 3306 } ]
           readinessProbe:
             exec: { command: ["mysqladmin", "ping", "-h", "127.0.0.1", "-proot"] }
-            initialDelaySeconds: 15
+            initialDelaySeconds: 20
             periodSeconds: 5
-          volumeMounts: [ { name: datos, mountPath: /var/lib/mysql } ]
+            failureThreshold: 12
+          volumeMounts:
+            - { name: datos, mountPath: /var/lib/mysql }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d }
+      volumes:
+        - name: init
+          configMap: { name: mysql-init }
   volumeClaimTemplates:
     - metadata: { name: datos }
       spec:
@@ -50,6 +88,10 @@ spec:
       containers:
         - name: rabbitmq
           image: rabbitmq:3.13-management
+          env:
+            # El usuario "guest" solo puede conectarse desde el mismo contenedor, por eso se crea otro
+            - { name: RABBITMQ_DEFAULT_USER, value: papiers }
+            - { name: RABBITMQ_DEFAULT_PASS, value: papiers123 }
           ports: [ { containerPort: 5672 }, { containerPort: 15672 } ]
           readinessProbe:
             exec: { command: ["rabbitmq-diagnostics", "-q", "ping"] }

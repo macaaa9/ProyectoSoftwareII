@@ -16,6 +16,7 @@ data:
   CONSUL_URL: http://consul:8500
   APP_TZ: America/Bogota
   LOG_LEVEL: INFO
+  AUTO_CREATE_TABLES: "true"
 ---
 apiVersion: v1
 kind: Secret
@@ -26,7 +27,7 @@ type: Opaque
 stringData:
   DB_USER: reportes
   DB_PASSWORD: reportes_pass
-  RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2F
+  RABBITMQ_URL: amqp://papiers:papiers123@rabbitmq:5672/%2F
 ---
 # API HTTP: 2 réplicas
 apiVersion: apps/v1
@@ -45,7 +46,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: papiers/ms-reportes:1.0.1
+          image: papiers/ms-reportes:1.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8007
@@ -67,8 +68,11 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 20
           resources:
-            requests: { cpu: 100m, memory: 128Mi }
-            limits: { cpu: 500m, memory: 256Mi }
+            # Limite de CPU validado en las pruebas de rendimiento: con 500m el pod quedaba frenado (throttling)
+            # en 7-8 de cada 10 ventanas de 100 ms durante el estres del dashboard (P10).
+            # Ver pruebas-rendimiento/ms-auditoria-reportes/RESULTADOS_K8S.md
+            requests: { cpu: 250m, memory: 128Mi }
+            limits: { cpu: 1500m, memory: 256Mi }
 ---
 # Consumidor de eventos: misma imagen, otro comando
 apiVersion: apps/v1
@@ -87,7 +91,7 @@ spec:
     spec:
       containers:
         - name: worker
-          image: papiers/ms-reportes:1.0.1
+          image: papiers/ms-reportes:1.0
           imagePullPolicy: IfNotPresent
           command: ["python", "-m", "app.consumer"]
           envFrom:
@@ -121,7 +125,7 @@ spec:
   policyTypes: [Ingress]
   ingress:
     - from:
-        - podSelector: { matchLabels: { app: api-gateway } }
+        - podSelector: { matchLabels: { app: gateway } }
         - podSelector: { matchLabels: { app: consul } }
       ports:
         - port: 8007

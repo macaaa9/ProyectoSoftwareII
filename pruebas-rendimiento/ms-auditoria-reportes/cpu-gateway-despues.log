@@ -1,0 +1,151 @@
+23:51:32 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     8m16s | gateway-d7b98944-xk6sk   1m    45Mi    
+23:51:43 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     8m26s | gateway-d7b98944-xk6sk   1m    45Mi    
+23:51:53 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     8m37s | gateway-d7b98944-xk6sk   1m    45Mi    
+23:52:04 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     8m47s | gateway-d7b98944-xk6sk   1m    44Mi    
+23:52:14 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     8m58s | gateway-d7b98944-xk6sk   1m    44Mi    
+23:52:25 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     9m8s | gateway-d7b98944-xk6sk   1m    44Mi    
+23:52:35 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     9m18s | gateway-d7b98944-xk6sk   1m    44Mi    
+23:52:46 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     9m29s | gateway-d7b98944-xk6sk   1m    44Mi    
+23:52:56 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     9m39s | gateway-d7b98944-xk6sk   182m   77Mi    
+23:53:07 | gateway   Deployment/gateway   cpu: 182%/60%   1     4     1     9m50s | gateway-d7b98944-xk6sk   182m   77Mi    
+23:53:17 | gateway   Deployment/gateway   cpu: 182%/60%   1     4     1     10m | gateway-d7b98944-xk6sk   182m   77Mi    
+23:53:28 | gateway   Deployment/gateway   cpu: 182%/60%   1     4     4     10m | gateway-d7b98944-xk6sk   182m   77Mi    
+23:53:38 | gateway   Deployment/gateway   cpu: 182%/60%   1     4     4     10m | gateway-d7b98944-xk6sk   182m   77Mi    
+23:53:49 | gateway   Deployment/gateway   cpu: 182%/60%   1     4     4     10m | gateway-d7b98944-xk6sk   182m   77Mi    
+23:53:59 | gateway   Deployment/gateway   cpu: 182%/60%   1     4     4     10m | gateway-d7b98944-7tq7g   83m    72Mi    gateway-d7b98944-d6qz9   90m    73Mi    gateway-d7b98944-swjzm   63m    68Mi    gateway-d7b98944-xk6sk   186m   77Mi    
+23:54:10 | gateway   Deployment/gateway   cpu: 186%/60%   1     4     4     10m | gateway-d7b98944-7tq7g   83m    72Mi    gateway-d7b98944-d6qz9   90m    73Mi    gateway-d7b98944-swjzm   63m    68Mi    gateway-d7b98944-xk6sk   186m   77Mi    
+23:54:21 | gateway   Deployment/gateway   cpu: 186%/60%   1     4     4     11m | gateway-d7b98944-7tq7g   83m    72Mi    gateway-d7b98944-d6qz9   90m    73Mi    gateway-d7b98944-swjzm   63m    68Mi    gateway-d7b98944-xk6sk   186m   77Mi    
+23:54:31 | gateway   Deployment/gateway   cpu: 186%/60%   1     4     4     11m | gateway-d7b98944-7tq7g   83m    72Mi    gateway-d7b98944-d6qz9   90m    73Mi    gateway-d7b98944-swjzm   63m    68Mi    gateway-d7b98944-xk6sk   186m   77Mi    
+23:54:42 | gateway   Deployment/gateway   cpu: 186%/60%   1     4     4     11m | gateway-d7b98944-7tq7g   83m    72Mi    gateway-d7b98944-d6qz9   90m    73Mi    gateway-d7b98944-swjzm   63m    68Mi    gateway-d7b98944-xk6sk   186m   77Mi    
+23:54:52 | gateway   Deployment/gateway   cpu: 186%/60%   1     4     4     11m | gateway-d7b98944-7tq7g   83m    72Mi    gateway-d7b98944-d6qz9   90m    73Mi    gateway-d7b98944-swjzm   63m    68Mi    gateway-d7b98944-xk6sk   186m   77Mi    
+23:55:03 | gateway   Deployment/gateway   cpu: 186%/60%   1     4     4     11m | gateway-d7b98944-7tq7g   74m   72Mi    gateway-d7b98944-d6qz9   72m   74Mi    gateway-d7b98944-swjzm   73m   70Mi    gateway-d7b98944-xk6sk   70m   76Mi    
+23:55:13 | gateway   Deployment/gateway   cpu: 72%/60%   1     4     4     11m | gateway-d7b98944-7tq7g   74m   72Mi    gateway-d7b98944-d6qz9   72m   74Mi    gateway-d7b98944-swjzm   73m   70Mi    gateway-d7b98944-xk6sk   70m   76Mi    
+23:55:24 | gateway   Deployment/gateway   cpu: 72%/60%   1     4     4     12m | gateway-d7b98944-7tq7g   74m   72Mi    gateway-d7b98944-d6qz9   72m   74Mi    gateway-d7b98944-swjzm   73m   70Mi    gateway-d7b98944-xk6sk   70m   76Mi    
+23:55:34 | gateway   Deployment/gateway   cpu: 72%/60%   1     4     4     12m | gateway-d7b98944-7tq7g   74m   72Mi    gateway-d7b98944-d6qz9   72m   74Mi    gateway-d7b98944-swjzm   73m   70Mi    gateway-d7b98944-xk6sk   70m   76Mi    
+23:55:45 | gateway   Deployment/gateway   cpu: 72%/60%   1     4     4     12m | gateway-d7b98944-7tq7g   74m   72Mi    gateway-d7b98944-d6qz9   72m   74Mi    gateway-d7b98944-swjzm   73m   70Mi    gateway-d7b98944-xk6sk   70m   76Mi    
+23:55:55 | gateway   Deployment/gateway   cpu: 72%/60%   1     4     4     12m | gateway-d7b98944-7tq7g   72m   72Mi    gateway-d7b98944-d6qz9   78m   73Mi    gateway-d7b98944-swjzm   72m   69Mi    gateway-d7b98944-xk6sk   68m   76Mi    
+23:56:06 | gateway   Deployment/gateway   cpu: 72%/60%   1     4     4     12m | gateway-d7b98944-7tq7g   72m   72Mi    gateway-d7b98944-d6qz9   78m   73Mi    gateway-d7b98944-swjzm   72m   69Mi    gateway-d7b98944-xk6sk   68m   76Mi    
+23:56:16 | gateway   Deployment/gateway   cpu: 72%/60%   1     4     4     12m | gateway-d7b98944-7tq7g   72m   72Mi    gateway-d7b98944-d6qz9   78m   73Mi    gateway-d7b98944-swjzm   72m   69Mi    gateway-d7b98944-xk6sk   68m   76Mi    
+23:56:27 | gateway   Deployment/gateway   cpu: 72%/60%   1     4     4     13m | gateway-d7b98944-7tq7g   72m   72Mi    gateway-d7b98944-d6qz9   78m   73Mi    gateway-d7b98944-swjzm   72m   69Mi    gateway-d7b98944-xk6sk   68m   76Mi    
+23:56:38 | gateway   Deployment/gateway   cpu: 72%/60%   1     4     4     13m | gateway-d7b98944-7tq7g   72m   72Mi    gateway-d7b98944-d6qz9   78m   73Mi    gateway-d7b98944-swjzm   72m   69Mi    gateway-d7b98944-xk6sk   68m   76Mi    
+23:56:49 | gateway   Deployment/gateway   cpu: 72%/60%   1     4     4     13m | gateway-d7b98944-7tq7g   72m   72Mi    gateway-d7b98944-d6qz9   78m   73Mi    gateway-d7b98944-swjzm   72m   69Mi    gateway-d7b98944-xk6sk   68m   76Mi    
+23:56:59 | gateway   Deployment/gateway   cpu: 72%/60%   1     4     4     13m | gateway-d7b98944-7tq7g   96m   72Mi    gateway-d7b98944-d6qz9   98m   74Mi    gateway-d7b98944-swjzm   88m   70Mi    gateway-d7b98944-xk6sk   99m   74Mi    
+23:57:10 | gateway   Deployment/gateway   cpu: 95%/60%   1     4     4     13m | gateway-d7b98944-7tq7g   96m   72Mi    gateway-d7b98944-d6qz9   98m   74Mi    gateway-d7b98944-swjzm   88m   70Mi    gateway-d7b98944-xk6sk   99m   74Mi    
+23:57:20 | gateway   Deployment/gateway   cpu: 95%/60%   1     4     4     14m | gateway-d7b98944-7tq7g   96m   72Mi    gateway-d7b98944-d6qz9   98m   74Mi    gateway-d7b98944-swjzm   88m   70Mi    gateway-d7b98944-xk6sk   99m   74Mi    
+23:57:31 | gateway   Deployment/gateway   cpu: 95%/60%   1     4     4     14m | gateway-d7b98944-7tq7g   96m   72Mi    gateway-d7b98944-d6qz9   98m   74Mi    gateway-d7b98944-swjzm   88m   70Mi    gateway-d7b98944-xk6sk   99m   74Mi    
+23:57:41 | gateway   Deployment/gateway   cpu: 95%/60%   1     4     4     14m | gateway-d7b98944-7tq7g   96m   72Mi    gateway-d7b98944-d6qz9   98m   74Mi    gateway-d7b98944-swjzm   88m   70Mi    gateway-d7b98944-xk6sk   99m   74Mi    
+23:57:52 | gateway   Deployment/gateway   cpu: 95%/60%   1     4     4     14m | gateway-d7b98944-7tq7g   96m   72Mi    gateway-d7b98944-d6qz9   98m   74Mi    gateway-d7b98944-swjzm   88m   70Mi    gateway-d7b98944-xk6sk   99m   74Mi    
+23:58:02 | gateway   Deployment/gateway   cpu: 95%/60%   1     4     4     14m | gateway-d7b98944-7tq7g   64m   72Mi    gateway-d7b98944-d6qz9   68m   73Mi    gateway-d7b98944-swjzm   73m   69Mi    gateway-d7b98944-xk6sk   62m   74Mi    
+23:58:13 | gateway   Deployment/gateway   cpu: 66%/60%   1     4     4     14m | gateway-d7b98944-7tq7g   64m   72Mi    gateway-d7b98944-d6qz9   68m   73Mi    gateway-d7b98944-swjzm   73m   69Mi    gateway-d7b98944-xk6sk   62m   74Mi    
+23:58:23 | gateway   Deployment/gateway   cpu: 66%/60%   1     4     4     15m | gateway-d7b98944-7tq7g   64m   72Mi    gateway-d7b98944-d6qz9   68m   73Mi    gateway-d7b98944-swjzm   73m   69Mi    gateway-d7b98944-xk6sk   62m   74Mi    
+23:58:34 | gateway   Deployment/gateway   cpu: 66%/60%   1     4     4     15m | gateway-d7b98944-7tq7g   64m   72Mi    gateway-d7b98944-d6qz9   68m   73Mi    gateway-d7b98944-swjzm   73m   69Mi    gateway-d7b98944-xk6sk   62m   74Mi    
+23:58:44 | gateway   Deployment/gateway   cpu: 66%/60%   1     4     4     15m | gateway-d7b98944-7tq7g   64m   72Mi    gateway-d7b98944-d6qz9   68m   73Mi    gateway-d7b98944-swjzm   73m   69Mi    gateway-d7b98944-xk6sk   62m   74Mi    
+23:58:55 | gateway   Deployment/gateway   cpu: 66%/60%   1     4     4     15m | gateway-d7b98944-7tq7g   86m   72Mi    gateway-d7b98944-d6qz9   82m   74Mi    gateway-d7b98944-swjzm   79m   69Mi    gateway-d7b98944-xk6sk   74m   74Mi    
+23:59:06 | gateway   Deployment/gateway   cpu: 80%/60%   1     4     4     15m | gateway-d7b98944-7tq7g   86m   72Mi    gateway-d7b98944-d6qz9   82m   74Mi    gateway-d7b98944-swjzm   79m   69Mi    gateway-d7b98944-xk6sk   74m   74Mi    
+23:59:16 | gateway   Deployment/gateway   cpu: 80%/60%   1     4     4     15m | gateway-d7b98944-7tq7g   86m   72Mi    gateway-d7b98944-d6qz9   82m   74Mi    gateway-d7b98944-swjzm   79m   69Mi    gateway-d7b98944-xk6sk   74m   74Mi    
+23:59:27 | gateway   Deployment/gateway   cpu: 80%/60%   1     4     4     16m | gateway-d7b98944-7tq7g   86m   72Mi    gateway-d7b98944-d6qz9   82m   74Mi    gateway-d7b98944-swjzm   79m   69Mi    gateway-d7b98944-xk6sk   74m   74Mi    
+23:59:37 | gateway   Deployment/gateway   cpu: 80%/60%   1     4     4     16m | gateway-d7b98944-7tq7g   86m   72Mi    gateway-d7b98944-d6qz9   82m   74Mi    gateway-d7b98944-swjzm   79m   69Mi    gateway-d7b98944-xk6sk   74m   74Mi    
+23:59:48 | gateway   Deployment/gateway   cpu: 80%/60%   1     4     4     16m | gateway-d7b98944-7tq7g   86m   72Mi    gateway-d7b98944-d6qz9   82m   74Mi    gateway-d7b98944-swjzm   79m   69Mi    gateway-d7b98944-xk6sk   74m   74Mi    
+23:59:58 | gateway   Deployment/gateway   cpu: 80%/60%   1     4     4     16m | gateway-d7b98944-7tq7g   109m   73Mi    gateway-d7b98944-d6qz9   134m   73Mi    gateway-d7b98944-swjzm   119m   70Mi    gateway-d7b98944-xk6sk   126m   74Mi    
+00:00:09 | gateway   Deployment/gateway   cpu: 122%/60%   1     4     4     16m | gateway-d7b98944-7tq7g   109m   73Mi    gateway-d7b98944-d6qz9   134m   73Mi    gateway-d7b98944-swjzm   119m   70Mi    gateway-d7b98944-xk6sk   126m   74Mi    
+00:00:20 | gateway   Deployment/gateway   cpu: 122%/60%   1     4     4     17m | gateway-d7b98944-7tq7g   109m   73Mi    gateway-d7b98944-d6qz9   134m   73Mi    gateway-d7b98944-swjzm   119m   70Mi    gateway-d7b98944-xk6sk   126m   74Mi    
+00:00:30 | gateway   Deployment/gateway   cpu: 122%/60%   1     4     4     17m | gateway-d7b98944-7tq7g   109m   73Mi    gateway-d7b98944-d6qz9   134m   73Mi    gateway-d7b98944-swjzm   119m   70Mi    gateway-d7b98944-xk6sk   126m   74Mi    
+00:00:41 | gateway   Deployment/gateway   cpu: 122%/60%   1     4     4     17m | gateway-d7b98944-7tq7g   109m   73Mi    gateway-d7b98944-d6qz9   134m   73Mi    gateway-d7b98944-swjzm   119m   70Mi    gateway-d7b98944-xk6sk   126m   74Mi    
+00:00:52 | gateway   Deployment/gateway   cpu: 122%/60%   1     4     4     17m | gateway-d7b98944-7tq7g   109m   73Mi    gateway-d7b98944-d6qz9   134m   73Mi    gateway-d7b98944-swjzm   119m   70Mi    gateway-d7b98944-xk6sk   126m   74Mi    
+00:01:02 | gateway   Deployment/gateway   cpu: 122%/60%   1     4     4     17m | gateway-d7b98944-7tq7g   152m   73Mi    gateway-d7b98944-d6qz9   140m   75Mi    gateway-d7b98944-swjzm   141m   71Mi    gateway-d7b98944-xk6sk   146m   74Mi    
+00:01:13 | gateway   Deployment/gateway   cpu: 144%/60%   1     4     4     17m | gateway-d7b98944-7tq7g   152m   73Mi    gateway-d7b98944-d6qz9   140m   75Mi    gateway-d7b98944-swjzm   141m   71Mi    gateway-d7b98944-xk6sk   146m   74Mi    
+00:01:24 | gateway   Deployment/gateway   cpu: 144%/60%   1     4     4     18m | gateway-d7b98944-7tq7g   152m   73Mi    gateway-d7b98944-d6qz9   140m   75Mi    gateway-d7b98944-swjzm   141m   71Mi    gateway-d7b98944-xk6sk   146m   74Mi    
+00:01:34 | gateway   Deployment/gateway   cpu: 144%/60%   1     4     4     18m | gateway-d7b98944-7tq7g   152m   73Mi    gateway-d7b98944-d6qz9   140m   75Mi    gateway-d7b98944-swjzm   141m   71Mi    gateway-d7b98944-xk6sk   146m   74Mi    
+00:01:45 | gateway   Deployment/gateway   cpu: 144%/60%   1     4     4     18m | gateway-d7b98944-7tq7g   152m   73Mi    gateway-d7b98944-d6qz9   140m   75Mi    gateway-d7b98944-swjzm   141m   71Mi    gateway-d7b98944-xk6sk   146m   74Mi    
+00:01:55 | gateway   Deployment/gateway   cpu: 144%/60%   1     4     4     18m | gateway-d7b98944-7tq7g   57m   73Mi    gateway-d7b98944-d6qz9   86m   74Mi    gateway-d7b98944-swjzm   90m   70Mi    gateway-d7b98944-xk6sk   74m   74Mi    
+00:02:06 | gateway   Deployment/gateway   cpu: 76%/60%   1     4     4     18m | gateway-d7b98944-7tq7g   57m   73Mi    gateway-d7b98944-d6qz9   86m   74Mi    gateway-d7b98944-swjzm   90m   70Mi    gateway-d7b98944-xk6sk   74m   74Mi    
+00:02:16 | gateway   Deployment/gateway   cpu: 76%/60%   1     4     4     19m | gateway-d7b98944-7tq7g   57m   73Mi    gateway-d7b98944-d6qz9   86m   74Mi    gateway-d7b98944-swjzm   90m   70Mi    gateway-d7b98944-xk6sk   74m   74Mi    
+00:02:27 | gateway   Deployment/gateway   cpu: 76%/60%   1     4     4     19m | gateway-d7b98944-7tq7g   57m   73Mi    gateway-d7b98944-d6qz9   86m   74Mi    gateway-d7b98944-swjzm   90m   70Mi    gateway-d7b98944-xk6sk   74m   74Mi    
+00:02:37 | gateway   Deployment/gateway   cpu: 76%/60%   1     4     4     19m | gateway-d7b98944-7tq7g   57m   73Mi    gateway-d7b98944-d6qz9   86m   74Mi    gateway-d7b98944-swjzm   90m   70Mi    gateway-d7b98944-xk6sk   74m   74Mi    
+00:02:48 | gateway   Deployment/gateway   cpu: 76%/60%   1     4     4     19m | gateway-d7b98944-7tq7g   57m   73Mi    gateway-d7b98944-d6qz9   86m   74Mi    gateway-d7b98944-swjzm   90m   70Mi    gateway-d7b98944-xk6sk   74m   74Mi    
+00:02:58 | gateway   Deployment/gateway   cpu: 76%/60%   1     4     4     19m | gateway-d7b98944-7tq7g   1m    73Mi    gateway-d7b98944-d6qz9   1m    74Mi    gateway-d7b98944-swjzm   1m    70Mi    gateway-d7b98944-xk6sk   1m    74Mi    
+00:03:09 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     4     19m | gateway-d7b98944-7tq7g   1m    73Mi    gateway-d7b98944-d6qz9   1m    74Mi    gateway-d7b98944-swjzm   1m    70Mi    gateway-d7b98944-xk6sk   1m    74Mi    
+00:03:19 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     4     20m | gateway-d7b98944-7tq7g   1m    73Mi    gateway-d7b98944-d6qz9   1m    74Mi    gateway-d7b98944-swjzm   1m    70Mi    gateway-d7b98944-xk6sk   1m    74Mi    
+00:03:30 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     4     20m | gateway-d7b98944-7tq7g   1m    73Mi    gateway-d7b98944-d6qz9   1m    74Mi    gateway-d7b98944-swjzm   1m    70Mi    gateway-d7b98944-xk6sk   1m    74Mi    
+00:03:40 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     4     20m | gateway-d7b98944-7tq7g   1m    73Mi    gateway-d7b98944-d6qz9   1m    74Mi    gateway-d7b98944-swjzm   1m    70Mi    gateway-d7b98944-xk6sk   1m    74Mi    
+00:03:51 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     4     20m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:04:01 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     4     20m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:04:12 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     20m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:04:22 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     21m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:04:33 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     21m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:04:43 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     21m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:04:54 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     21m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:05:04 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     21m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:05:15 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     21m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:05:25 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     22m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:05:36 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     22m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:05:46 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     22m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:05:57 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     22m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:06:07 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     22m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:06:17 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     23m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:06:28 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     23m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:06:38 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     23m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:06:49 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     23m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:06:59 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     23m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:07:10 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     23m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:07:20 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     24m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:07:31 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     24m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:07:41 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     24m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:07:52 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     24m | gateway-d7b98944-xk6sk   1m    74Mi    
+00:08:02 |  | gateway-d7b98944-xk6sk   1m    74Mi    
+00:08:13 |  | gateway-d7b98944-xk6sk   1m    74Mi    
+00:08:23 |  | gateway-d7b98944-xk6sk   1m    74Mi    
+00:08:34 |  | gateway-d7b98944-xk6sk   1m    74Mi    
+00:08:44 |  | gateway-d7b98944-xk6sk   1m    74Mi    
+00:08:55 |  | gateway-d7b98944-lz5dp   27m   69Mi    gateway-d7b98944-n9ddn   24m   68Mi    gateway-d7b98944-pjx7l   27m   68Mi    gateway-d7b98944-xk6sk   9m    74Mi    
+00:09:05 |  | gateway-d7b98944-lz5dp   27m   69Mi    gateway-d7b98944-n9ddn   24m   68Mi    gateway-d7b98944-pjx7l   27m   68Mi    gateway-d7b98944-xk6sk   9m    74Mi    
+00:09:16 |  | gateway-d7b98944-lz5dp   27m   69Mi    gateway-d7b98944-n9ddn   24m   68Mi    gateway-d7b98944-pjx7l   27m   68Mi    gateway-d7b98944-xk6sk   9m    74Mi    
+00:09:26 |  | gateway-d7b98944-lz5dp   27m   69Mi    gateway-d7b98944-n9ddn   24m   68Mi    gateway-d7b98944-pjx7l   27m   68Mi    gateway-d7b98944-xk6sk   9m    74Mi    
+00:09:37 |  | gateway-d7b98944-lz5dp   27m   69Mi    gateway-d7b98944-n9ddn   24m   68Mi    gateway-d7b98944-pjx7l   27m   68Mi    gateway-d7b98944-xk6sk   9m    74Mi    
+00:09:47 |  | gateway-d7b98944-lz5dp   27m   69Mi    gateway-d7b98944-n9ddn   24m   68Mi    gateway-d7b98944-pjx7l   27m   68Mi    gateway-d7b98944-xk6sk   9m    74Mi    
+00:09:58 |  | gateway-d7b98944-lz5dp   55m   69Mi    gateway-d7b98944-n9ddn   67m   69Mi    gateway-d7b98944-pjx7l   60m   69Mi    gateway-d7b98944-xk6sk   63m   74Mi    
+00:10:08 |  | gateway-d7b98944-lz5dp   55m   69Mi    gateway-d7b98944-n9ddn   67m   69Mi    gateway-d7b98944-pjx7l   60m   69Mi    gateway-d7b98944-xk6sk   63m   74Mi    
+00:10:19 |  | gateway-d7b98944-lz5dp   55m   69Mi    gateway-d7b98944-n9ddn   67m   69Mi    gateway-d7b98944-pjx7l   60m   69Mi    gateway-d7b98944-xk6sk   63m   74Mi    
+00:10:29 |  | gateway-d7b98944-lz5dp   55m   69Mi    gateway-d7b98944-n9ddn   67m   69Mi    gateway-d7b98944-pjx7l   60m   69Mi    gateway-d7b98944-xk6sk   63m   74Mi    
+00:10:40 |  | gateway-d7b98944-lz5dp   55m   69Mi    gateway-d7b98944-n9ddn   67m   69Mi    gateway-d7b98944-pjx7l   60m   69Mi    gateway-d7b98944-xk6sk   63m   74Mi    
+00:10:50 |  | gateway-d7b98944-lz5dp   55m   69Mi    gateway-d7b98944-n9ddn   67m   69Mi    gateway-d7b98944-pjx7l   60m   69Mi    gateway-d7b98944-xk6sk   63m   74Mi    
+00:11:01 |  | gateway-d7b98944-lz5dp   116m   69Mi    gateway-d7b98944-n9ddn   115m   70Mi    gateway-d7b98944-pjx7l   115m   70Mi    gateway-d7b98944-xk6sk   110m   74Mi    
+00:11:12 |  | gateway-d7b98944-lz5dp   116m   69Mi    gateway-d7b98944-n9ddn   115m   70Mi    gateway-d7b98944-pjx7l   115m   70Mi    gateway-d7b98944-xk6sk   110m   74Mi    
+00:11:22 |  | gateway-d7b98944-lz5dp   116m   69Mi    gateway-d7b98944-n9ddn   115m   70Mi    gateway-d7b98944-pjx7l   115m   70Mi    gateway-d7b98944-xk6sk   110m   74Mi    
+00:11:33 |  | gateway-d7b98944-lz5dp   116m   69Mi    gateway-d7b98944-n9ddn   115m   70Mi    gateway-d7b98944-pjx7l   115m   70Mi    gateway-d7b98944-xk6sk   110m   74Mi    
+00:11:43 |  | gateway-d7b98944-lz5dp   116m   69Mi    gateway-d7b98944-n9ddn   115m   70Mi    gateway-d7b98944-pjx7l   115m   70Mi    gateway-d7b98944-xk6sk   110m   74Mi    
+00:11:54 |  | gateway-d7b98944-lz5dp   138m   70Mi    gateway-d7b98944-n9ddn   136m   70Mi    gateway-d7b98944-pjx7l   135m   70Mi    gateway-d7b98944-xk6sk   133m   75Mi    
+00:12:04 |  | gateway-d7b98944-lz5dp   138m   70Mi    gateway-d7b98944-n9ddn   136m   70Mi    gateway-d7b98944-pjx7l   135m   70Mi    gateway-d7b98944-xk6sk   133m   75Mi    
+00:12:15 |  | gateway-d7b98944-lz5dp   138m   70Mi    gateway-d7b98944-n9ddn   136m   70Mi    gateway-d7b98944-pjx7l   135m   70Mi    gateway-d7b98944-xk6sk   133m   75Mi    
+00:12:26 |  | gateway-d7b98944-lz5dp   138m   70Mi    gateway-d7b98944-n9ddn   136m   70Mi    gateway-d7b98944-pjx7l   135m   70Mi    gateway-d7b98944-xk6sk   133m   75Mi    
+00:12:36 |  | gateway-d7b98944-lz5dp   138m   70Mi    gateway-d7b98944-n9ddn   136m   70Mi    gateway-d7b98944-pjx7l   135m   70Mi    gateway-d7b98944-xk6sk   133m   75Mi    
+00:12:47 |  | gateway-d7b98944-lz5dp   138m   70Mi    gateway-d7b98944-n9ddn   136m   70Mi    gateway-d7b98944-pjx7l   135m   70Mi    gateway-d7b98944-xk6sk   133m   75Mi    
+00:12:57 | gateway   Deployment/gateway   cpu: 135%/60%   1     4     4     6s | gateway-d7b98944-lz5dp   156m   70Mi    gateway-d7b98944-n9ddn   138m   70Mi    gateway-d7b98944-pjx7l   152m   70Mi    gateway-d7b98944-xk6sk   142m   76Mi    
+00:13:08 | gateway   Deployment/gateway   cpu: 147%/60%   1     4     4     16s | gateway-d7b98944-lz5dp   156m   70Mi    gateway-d7b98944-n9ddn   138m   70Mi    gateway-d7b98944-pjx7l   152m   70Mi    gateway-d7b98944-xk6sk   142m   76Mi    
+00:13:18 | gateway   Deployment/gateway   cpu: 147%/60%   1     4     4     27s | gateway-d7b98944-lz5dp   156m   70Mi    gateway-d7b98944-n9ddn   138m   70Mi    gateway-d7b98944-pjx7l   152m   70Mi    gateway-d7b98944-xk6sk   142m   76Mi    
+00:13:29 | gateway   Deployment/gateway   cpu: 147%/60%   1     4     4     37s | gateway-d7b98944-lz5dp   156m   70Mi    gateway-d7b98944-n9ddn   138m   70Mi    gateway-d7b98944-pjx7l   152m   70Mi    gateway-d7b98944-xk6sk   142m   76Mi    
+00:13:39 | gateway   Deployment/gateway   cpu: 147%/60%   1     4     4     48s | gateway-d7b98944-lz5dp   156m   70Mi    gateway-d7b98944-n9ddn   138m   70Mi    gateway-d7b98944-pjx7l   152m   70Mi    gateway-d7b98944-xk6sk   142m   76Mi    
+00:13:50 | gateway   Deployment/gateway   cpu: 147%/60%   1     4     4     58s | gateway-d7b98944-lz5dp   156m   70Mi    gateway-d7b98944-n9ddn   138m   70Mi    gateway-d7b98944-pjx7l   152m   70Mi    gateway-d7b98944-xk6sk   142m   76Mi    
+00:14:00 | gateway   Deployment/gateway   cpu: 147%/60%   1     4     4     68s | gateway-d7b98944-lz5dp   22m   69Mi    gateway-d7b98944-n9ddn   24m   69Mi    gateway-d7b98944-pjx7l   17m   70Mi    gateway-d7b98944-xk6sk   1m    75Mi    
+00:14:11 | gateway   Deployment/gateway   cpu: 16%/60%   1     4     4     79s | gateway-d7b98944-lz5dp   22m   69Mi    gateway-d7b98944-n9ddn   24m   69Mi    gateway-d7b98944-pjx7l   17m   70Mi    gateway-d7b98944-xk6sk   1m    75Mi    
+00:14:21 | gateway   Deployment/gateway   cpu: 16%/60%   1     4     4     89s | gateway-d7b98944-lz5dp   22m   69Mi    gateway-d7b98944-n9ddn   24m   69Mi    gateway-d7b98944-pjx7l   17m   70Mi    gateway-d7b98944-xk6sk   1m    75Mi    
+00:14:32 | gateway   Deployment/gateway   cpu: 16%/60%   1     4     4     100s | gateway-d7b98944-lz5dp   22m   69Mi    gateway-d7b98944-n9ddn   24m   69Mi    gateway-d7b98944-pjx7l   17m   70Mi    gateway-d7b98944-xk6sk   1m    75Mi    
+00:14:42 | gateway   Deployment/gateway   cpu: 16%/60%   1     4     4     110s | gateway-d7b98944-lz5dp   22m   69Mi    gateway-d7b98944-n9ddn   24m   69Mi    gateway-d7b98944-pjx7l   17m   70Mi    gateway-d7b98944-xk6sk   1m    75Mi    
+00:14:52 | gateway   Deployment/gateway   cpu: 16%/60%   1     4     4     2m1s | gateway-d7b98944-lz5dp   22m   69Mi    gateway-d7b98944-xk6sk   1m    75Mi    
+00:15:03 | gateway   Deployment/gateway   cpu: 16%/60%   1     4     4     2m11s | gateway-d7b98944-lz5dp   1m    69Mi    gateway-d7b98944-xk6sk   1m    75Mi    
+00:15:14 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     2     2m22s | gateway-d7b98944-lz5dp   1m    69Mi    gateway-d7b98944-xk6sk   1m    75Mi    
+00:15:24 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     2     2m32s | gateway-d7b98944-lz5dp   1m    69Mi    gateway-d7b98944-xk6sk   1m    75Mi    
+00:15:35 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     2     2m43s | gateway-d7b98944-lz5dp   1m    69Mi    gateway-d7b98944-xk6sk   1m    75Mi    
+00:15:45 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     2     2m53s | gateway-d7b98944-lz5dp   1m    69Mi    gateway-d7b98944-xk6sk   1m    75Mi    
+00:15:56 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     2     3m4s | gateway-d7b98944-xk6sk   1m    75Mi    
+00:16:06 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     2     3m14s | gateway-d7b98944-xk6sk   1m    75Mi    
+00:16:16 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     3m25s | gateway-d7b98944-xk6sk   1m    75Mi    
+00:16:27 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     3m35s | gateway-d7b98944-xk6sk   1m    75Mi    
+00:16:37 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     3m46s | gateway-d7b98944-xk6sk   1m    75Mi    
+00:16:48 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     3m56s | gateway-d7b98944-xk6sk   1m    75Mi    
+00:16:58 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     4m6s | gateway-d7b98944-xk6sk   1m    75Mi    
+00:17:09 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     4m17s | gateway-d7b98944-xk6sk   1m    75Mi    
+00:17:19 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     4m27s | gateway-d7b98944-xk6sk   1m    75Mi    
+00:17:30 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     4m38s | gateway-d7b98944-xk6sk   1m    75Mi    
+00:17:40 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     4m48s | gateway-d7b98944-xk6sk   1m    75Mi    
+00:17:51 | gateway   Deployment/gateway   cpu: 1%/60%   1     4     1     4m59s | gateway-d7b98944-xk6sk   1m    75Mi    

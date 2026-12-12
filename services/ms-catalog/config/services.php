@@ -35,6 +35,10 @@ return [
         ],
     ],
 
+    'purchase' => [
+        'url' => env('PURCHASE_URL', 'http://purchase:8000'),
+    ],
+
     // Publicación de eventos en RabbitMQ (ver app/Services/EventPublisher.php)
     'rabbitmq' => [
         'enabled' => (bool) env('EVENTS_ENABLED', true),

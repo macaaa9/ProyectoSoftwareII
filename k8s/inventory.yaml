@@ -1,0 +1,66 @@
+# ms-inventory · Laravel · stock y movimientos (publica MovimientoRegistrado y EstadoStockCambiado)
+# Es el servicio de consulta de stock: escala con HPA (ver hpa.yaml)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: inventory-db-secret
+  namespace: papiers
+type: Opaque
+stringData:
+  DB_PASSWORD: "inventory_pw"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory
+  namespace: papiers
+  labels: { app: inventory }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: inventory }
+  template:
+    metadata:
+      labels: { app: inventory }
+    spec:
+      containers:
+        - name: inventory
+          image: papiers/inventory:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef: { name: laravel-comun }
+            - secretRef: { name: laravel-secretos }
+          env:
+            - { name: SERVICE_NAME, value: ms-inventory }
+            - { name: DB_CONNECTION, value: mysql }
+            - { name: DB_HOST, value: mysql }
+            - { name: DB_PORT, value: "3306" }
+            - { name: DB_DATABASE, value: papiers_inventory }
+            - { name: DB_USERNAME, value: inventory }
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: inventory-db-secret, key: DB_PASSWORD }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          readinessProbe:
+            tcpSocket: { port: 8000 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: 8000 }
+            initialDelaySeconds: 30
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory
+  namespace: papiers
+spec:
+  type: ClusterIP
+  selector: { app: inventory }
+  ports:
+    - { name: http, port: 8000, targetPort: 8000, protocol: TCP }

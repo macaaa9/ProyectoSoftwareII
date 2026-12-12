@@ -6,6 +6,7 @@
     python ejecutar.py --escala 0.5       # duraciones a la mitad (ensayo rápido)
     python ejecutar.py --entorno "docker compose, laptop i5 16GB"
     python ejecutar.py --sin-ejecutar     # rehace RESULTADOS.md con los CSV ya generados
+    python ejecutar.py --salida resultados-k8s-antes --titulo "..."   # otra carpeta y otro titulo
 
 Por defecto todo va al API Gateway (GATEWAY_URL=http://localhost:8000/api).
 """
@@ -55,6 +56,8 @@ def main():
                     help="descripción del equipo/entorno donde se corrió")
     ap.add_argument("--salida", default="resultados", help="carpeta de resultados")
     ap.add_argument("--sin-ejecutar", action="store_true", help="solo rehace el informe con los CSV existentes")
+    ap.add_argument("--titulo", default="Pruebas de rendimiento · ms-reportes y ms-auditoria",
+                    help="titulo del informe RESULTADOS.md")
     a = ap.parse_args()
 
     SALIDA = AQUI / a.salida
@@ -97,7 +100,7 @@ def main():
 
     cumplen = sum(1 for f in filas if f[-1] == "CUMPLE")
     md = [
-        "# Pruebas de rendimiento · ms-reportes y ms-auditoria (resultados preliminares)",
+        f"# {a.titulo}",
         "",
         f"- Fecha: {datetime.now():%Y-%m-%d %H:%M}",
         f"- Destino: {destino}",

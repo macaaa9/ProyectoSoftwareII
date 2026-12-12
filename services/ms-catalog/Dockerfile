@@ -21,4 +21,6 @@ RUN composer install --no-interaction --prefer-dist --optimize-autoloader
 
 EXPOSE 8000
 
-CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+# 4 peticiones en paralelo: ms-catalog y ms-purchase se consultan entre si, y con una sola podrian esperarse mutuamente
+ENV PHP_CLI_SERVER_WORKERS=4
+CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000", "--no-reload"]

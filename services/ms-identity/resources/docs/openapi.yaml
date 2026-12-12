@@ -1,0 +1,319 @@
+openapi: 3.0.3
+info:
+  title: ms-identity · Papiers
+  version: 1.0.0
+  description: |
+    Usuarios, roles, inicio de sesión con JWT y contraseñas (RF07, RF08).
+    Se usa a través del API Gateway. Salvo donde se indica, exige el token que entrega `POST /auth/login`.
+    "Solo Administrator": con otro rol, el gateway responde 403.
+servers:
+  - { url: /api, description: API Gateway }
+security:
+  - token: []
+paths:
+  /auth/login:
+    post:
+      tags: [Sesión]
+      summary: Iniciar sesión
+      description: "401: credenciales incorrectas. 403: usuario inactivo."
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [email, password], properties: { email: { type: string, format: email, example: admin@papiers.test }, password: { type: string, format: password } } } } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Sesion" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /auth/logout:
+    post:
+      tags: [Sesión]
+      summary: Cerrar sesión
+      description: "Anula solo este token."
+      responses:
+        "200": { $ref: "#/components/responses/Mensaje" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+  /auth/session:
+    get:
+      tags: [Sesión]
+      summary: Comprobar si un token sigue vigente
+      description: "Lo consulta el gateway con el token del usuario. Interno: lo usan otros servicios y el gateway no lo publica."
+      security: []
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [active], properties: { active: { type: boolean } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+  /auth/password:
+    put:
+      tags: [Contraseñas]
+      summary: Cambiar la contraseña propia
+      description: "Cierra las demás sesiones y devuelve un token nuevo."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [current_password, password], properties: { current_password: { type: string, format: password }, password: { type: string, format: password, minLength: 8 } } } } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { allOf: [ { $ref: "#/components/schemas/Mensaje" }, { $ref: "#/components/schemas/Token" } ] } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /auth/forgot-password:
+    post:
+      tags: [Contraseñas]
+      summary: Pedir un código de recuperación por correo
+      description: "Responde igual exista o no el correo. Máximo un correo por minuto."
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [email], properties: { email: { type: string, format: email, example: admin@papiers.test } } } } }
+      responses:
+        "200": { $ref: "#/components/responses/Mensaje" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /auth/reset-password:
+    post:
+      tags: [Contraseñas]
+      summary: Elegir otra contraseña con el código
+      description: "El código sirve una vez, vence en 30 minutos y admite 5 intentos."
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [email, code, password], properties: { email: { type: string, format: email, example: admin@papiers.test }, code: { type: string, maxLength: 20, example: ABCD-2345 }, password: { type: string, format: password, minLength: 8 } } } } }
+      responses:
+        "200": { $ref: "#/components/responses/Mensaje" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /users:
+    get:
+      tags: [Usuarios]
+      summary: Listar usuarios
+      description: "Solo Administrator."
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { type: array, items: { $ref: "#/components/schemas/Usuario" } } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+    post:
+      tags: [Usuarios]
+      summary: Crear un usuario
+      description: "Solo Administrator."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/UsuarioNuevo" } } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { $ref: "#/components/schemas/Usuario" } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /users/{id}:
+    get:
+      tags: [Usuarios]
+      summary: Consultar un usuario
+      description: "Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { $ref: "#/components/schemas/Usuario" } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+    put:
+      tags: [Usuarios]
+      summary: Editar un usuario
+      description: "Solo se cambian los campos enviados. Cambiar contraseña, rol o estado cierra sus sesiones. Debe quedar un administrador activo. Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/UsuarioDatos" } } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { $ref: "#/components/schemas/Usuario" } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+        "422": { $ref: "#/components/responses/Invalido" }
+    delete:
+      tags: [Usuarios]
+      summary: Eliminar un usuario
+      description: "Debe quedar un administrador activo. Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200": { $ref: "#/components/responses/Mensaje" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /roles:
+    get:
+      tags: [Roles]
+      summary: Listar roles con su número de usuarios
+      description: "Solo Administrator."
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Rol" } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+    post:
+      tags: [Roles]
+      summary: Crear un rol
+      description: "Solo Administrator."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/RolDatos" } } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/Rol" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /roles/{id}:
+    get:
+      tags: [Roles]
+      summary: Consultar un rol
+      description: "Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Rol" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+    put:
+      tags: [Roles]
+      summary: Editar un rol
+      description: "Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/RolDatos" } } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Rol" } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+        "422": { $ref: "#/components/responses/Invalido" }
+    delete:
+      tags: [Roles]
+      summary: Eliminar un rol
+      description: "409: es un rol del sistema o tiene usuarios. Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200": { $ref: "#/components/responses/Mensaje" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+        "409": { $ref: "#/components/responses/Conflicto" }
+components:
+  securitySchemes:
+    token: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+  responses:
+    Mensaje:
+      description: Operación realizada
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    NoAutenticado:
+      description: Sin token, o token inválido, vencido o anulado
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    SinPermiso:
+      description: El rol no tiene permiso
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    NoExiste:
+      description: No existe
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    Conflicto:
+      description: El estado actual no permite la operación
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    Invalido:
+      description: Datos no válidos o regla de negocio incumplida
+      content: { application/json: { schema: { $ref: "#/components/schemas/Errores" } } }
+  schemas:
+    Mensaje:
+      type: object
+      properties:
+        message: { type: string }
+    Errores:
+      type: object
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          description: Mensajes por campo
+          additionalProperties: { type: array, items: { type: string } }
+    Token:
+      type: object
+      required: [access_token, token_type, expires_in]
+      properties:
+        access_token: { type: string }
+        token_type: { type: string, example: Bearer }
+        expires_in: { type: integer, description: Segundos, example: 3600 }
+    Sesion:
+      allOf:
+        - { $ref: "#/components/schemas/Token" }
+        - type: object
+          properties:
+            user:
+              type: object
+              properties:
+                id: { type: integer }
+                name: { type: string }
+                email: { type: string, format: email }
+                role: { type: string, example: Seller }
+    Rol:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer }
+        name: { type: string, example: Seller }
+        description: { type: string, nullable: true }
+        is_system: { type: boolean, description: Administrator y Seller no se renombran ni se eliminan }
+        users_count: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    RolDatos:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 255, description: Único }
+        description: { type: string, nullable: true, maxLength: 255 }
+    Usuario:
+      type: object
+      required: [id, name, email, role_id, active]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        role_id: { type: integer }
+        active: { type: boolean, description: Un usuario inactivo no puede entrar }
+        role: { $ref: "#/components/schemas/Rol" }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    UsuarioDatos:
+      type: object
+      properties:
+        name: { type: string, maxLength: 255, example: Ana Ruiz }
+        email: { type: string, format: email, description: Único, example: ana@papiers.test }
+        password: { type: string, format: password, minLength: 8 }
+        role_id: { type: integer, example: 2 }
+        active: { type: boolean, default: true }
+    UsuarioNuevo:
+      allOf:
+        - { $ref: "#/components/schemas/UsuarioDatos" }
+        - { type: object, required: [name, email, password, role_id] }

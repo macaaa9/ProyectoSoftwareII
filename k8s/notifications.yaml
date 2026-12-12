@@ -1,0 +1,72 @@
+# ms-notifications · Laravel · registro y estado de notificaciones
+apiVersion: v1
+kind: Secret
+metadata:
+  name: notifications-db-secret
+  namespace: papiers
+type: Opaque
+stringData:
+  DB_PASSWORD: "notifications_pw"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notifications
+  namespace: papiers
+  labels: { app: notifications }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: notifications }
+  template:
+    metadata:
+      labels: { app: notifications }
+    spec:
+      containers:
+        - name: notifications
+          image: papiers/notifications:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef: { name: laravel-comun }
+            - secretRef: { name: laravel-secretos }
+          env:
+            - { name: SERVICE_NAME, value: ms-notifications }
+            - { name: DB_CONNECTION, value: mysql }
+            - { name: DB_HOST, value: mysql }
+            - { name: DB_PORT, value: "3306" }
+            - { name: DB_DATABASE, value: papiers_notifications }
+            - { name: DB_USERNAME, value: notifications }
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: notifications-db-secret, key: DB_PASSWORD }
+            - { name: RABBITMQ_QUEUE, value: notifications }
+            # Correo saliente (ver mailpit.yaml)
+            - { name: MAIL_MAILER, value: smtp }
+            - { name: MAIL_HOST, value: mailpit }
+            - { name: MAIL_PORT, value: "1025" }
+            - { name: MAIL_FROM_ADDRESS, value: no-responder@papiers.test }
+            - { name: MAIL_FROM_NAME, value: Papiers }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          readinessProbe:
+            tcpSocket: { port: 8000 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: 8000 }
+            initialDelaySeconds: 30
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notifications
+  namespace: papiers
+spec:
+  type: ClusterIP
+  selector: { app: notifications }
+  ports:
+    - { name: http, port: 8000, targetPort: 8000, protocol: TCP }
