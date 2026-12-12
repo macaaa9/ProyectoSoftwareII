@@ -145,7 +145,7 @@
                 </section>
             @endif
 
-        @else
+        @elseif ($esAdmin)
 
             <section class="card" aria-labelledby="t-alta">
                 <div class="card__head">
@@ -166,6 +166,10 @@
                 </div>
             </section>
 
+        @else
+            <section class="card">
+                <x-estado compacto titulo="Sin saldo de inventario" mensaje="Un administrador debe registrar este producto en inventario antes de mover stock." />
+            </section>
         @endif
 
     </div>

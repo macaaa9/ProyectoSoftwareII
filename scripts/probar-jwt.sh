@@ -40,5 +40,18 @@ SELLER=$(curl -s -X POST "$G/auth/login" -H "$J" -H "$A" \
 verificar "Seller: GET /products"                     200 "$(codigo -H "$A" -H "Authorization: Bearer $SELLER" "$G/products")"
 verificar "Seller: GET /users (solo Administrator)"   403 "$(codigo -H "$A" -H "Authorization: Bearer $SELLER" "$G/users")"
 
+# Seller no puede escribir en lo administrativo. Los ids no existen y los cuerpos van vacios:
+# si el permiso fallara, el microservicio responderia 404 o 422 y no se guardaria nada.
+NADIE=999999999
+escribir() { codigo -X "$2" -H "$J" -H "$A" -H "Authorization: Bearer $1" -d '{}' "$G/$3"; }
+for r in "POST products" "PUT products/$NADIE" "DELETE products/$NADIE" "POST categories" "PUT categories/$NADIE" \
+         "POST suppliers" "DELETE suppliers/$NADIE" "POST purchase-orders" "PATCH purchase-orders/$NADIE/status" \
+         "POST inventory" "PUT inventory/$NADIE" "POST notifications"; do
+  read -r m ruta <<< "$r"
+  verificar "Seller: $m /$ruta"                       403 "$(escribir "$SELLER" "$m" "$ruta")"
+done
+verificar "Seller: movimiento de stock (permitido; cuerpo vacio)"  422 "$(escribir "$SELLER" POST "inventory/$NADIE/movements")"
+verificar "Administrador: POST /products (permitido; cuerpo vacio)" 422 "$(escribir "$ADMIN" POST products)"
+
 echo; echo "Resultado: $PASAN pasan, $FALLAN fallan"
 [[ $FALLAN -eq 0 ]]

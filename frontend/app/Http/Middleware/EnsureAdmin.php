@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Las pantallas de administracion (usuarios) son solo para el rol Administrator.
+ * Las pantallas de administracion (usuarios y escrituras de productos, categorias e inventario) son solo para el rol Administrator.
  * El gateway tambien lo exige (403); esto evita mostrar pantallas que fallarian.
  */
 class EnsureAdmin

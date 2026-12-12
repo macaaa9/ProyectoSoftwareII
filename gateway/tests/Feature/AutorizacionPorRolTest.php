@@ -1,0 +1,90 @@
+<?php
+
+namespace Tests\Feature;
+
+use Firebase\JWT\JWT;
+use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+/**
+ * Permisos por rol en el API Gateway (RF07, RNF07). Los microservicios se simulan con Http::fake().
+ */
+class AutorizacionPorRolTest extends TestCase
+{
+    private const SECRETO = 'clave-solo-para-pruebas-de-32-bytes-o-mas';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['gateway.jwt_secret' => self::SECRETO]);
+        Http::fake(['*' => Http::response(['ok' => true], 200)]);
+    }
+
+    private function pedir(string $metodo, string $ruta, ?string $rol, int $vence = 600)
+    {
+        $encabezados = $rol ? ['Authorization' => 'Bearer '.JWT::encode(
+            ['sub' => '7', 'role' => $rol, 'exp' => time() + $vence], self::SECRETO, 'HS256'
+        )] : [];
+
+        return $this->json($metodo, '/api/'.$ruta, [], $encabezados);
+    }
+
+    public static function soloAdministrador(): array
+    {
+        return self::casos([
+            'GET users', 'POST users', 'DELETE users/1', 'GET roles',
+            'POST products', 'PUT products/1', 'PATCH products/1', 'DELETE products/1',
+            'POST categories', 'PUT categories/1', 'PATCH categories/1',
+            'POST suppliers', 'PUT suppliers/1', 'DELETE suppliers/1', 'POST suppliers/1/products',
+            'POST purchase-orders', 'PATCH purchase-orders/1/status',
+            'POST inventory', 'PUT inventory/1',
+            'POST notifications', 'PATCH notifications/1/sent', 'DELETE notifications/1',
+        ]);
+    }
+
+    public static function cualquierRol(): array
+    {
+        return self::casos([
+            'GET products', 'GET products/1', 'GET products/1/movements', 'GET categories',
+            'GET suppliers', 'GET suppliers/1', 'GET purchase-orders', 'GET purchase-orders/1',
+            'GET inventory', 'GET inventory/low-stock', 'GET movements', 'GET movements/1',
+            'POST inventory/1/movements', 'POST inventory/check-availability',
+            'GET notifications', 'PATCH notifications/1/read',
+            'GET auditoria', 'GET reportes/dashboard',
+        ]);
+    }
+
+    private static function casos(array $peticiones): array
+    {
+        return array_combine($peticiones, array_map(fn ($p) => explode(' ', $p), $peticiones));
+    }
+
+    #[DataProvider('soloAdministrador')]
+    public function test_las_rutas_administrativas_exigen_el_rol_administrator(string $metodo, string $ruta): void
+    {
+        $this->pedir($metodo, $ruta, null)->assertStatus(401);
+        $this->pedir($metodo, $ruta, 'Seller')->assertStatus(403);
+        Http::assertNothingSent();
+
+        $this->pedir($metodo, $ruta, 'Administrator')->assertOk();
+        Http::assertSentCount(1);
+    }
+
+    #[DataProvider('cualquierRol')]
+    public function test_seller_puede_consultar_y_registrar_movimientos(string $metodo, string $ruta): void
+    {
+        $this->pedir($metodo, $ruta, null)->assertStatus(401);
+        Http::assertNothingSent();
+
+        $this->pedir($metodo, $ruta, 'Seller')->assertOk();
+        Http::assertSent(fn ($r) => $r->hasHeader('X-User-Id', '7') && $r->hasHeader('X-User-Role', 'Seller'));
+    }
+
+    public function test_un_token_vencido_se_rechaza(): void
+    {
+        $this->pedir('GET', 'products', 'Administrator', -60)->assertStatus(401);
+        Http::assertNothingSent();
+    }
+}
