@@ -9,6 +9,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\ReportesController;
 use App\Http\Controllers\ReposicionController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
 
 // Ruta principal
@@ -83,6 +84,13 @@ Route::middleware(\App\Http\Middleware\EnsureApiToken::class)->group(function ()
         Route::post('/ordenes/{id}/devolucion', [OrdenController::class, 'returnToSupplier'])->whereNumber('id')->name('ordenes.return');
         Route::post('/ordenes/{id}/confirmar', [OrdenController::class, 'confirmPending'])->whereNumber('id')->name('ordenes.confirm');
 
+        Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
+        Route::post('/roles', [RoleController::class, 'store'])->name('roles.store');
+        Route::get('/roles/{id}/edit', [RoleController::class, 'edit'])->whereNumber('id')->name('roles.edit');
+        Route::put('/roles/{id}', [RoleController::class, 'update'])->whereNumber('id')->name('roles.update');
+        Route::delete('/roles/{id}', [RoleController::class, 'destroy'])->whereNumber('id')->name('roles.destroy');
+
+        Route::post('/users/{id}/estado', [UserController::class, 'updateStatus'])->whereNumber('id')->name('users.status');
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
         Route::post('/users', [UserController::class, 'store'])->name('users.store');

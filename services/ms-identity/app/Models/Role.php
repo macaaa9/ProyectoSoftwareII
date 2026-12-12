@@ -10,6 +10,13 @@ class Role extends Model
 {
     use HasFactory;
 
+    public const ADMINISTRADOR = 'Administrator';
+
+    // Roles de los que dependen los permisos del API Gateway: no se renombran ni se eliminan
+    private const DEL_SISTEMA = [self::ADMINISTRADOR, 'Seller'];
+
+    protected $appends = ['is_system'];
+
     /**
      * The attributes that are mass assignable.
      */
@@ -17,6 +24,12 @@ class Role extends Model
         'name',
         'description',
     ];
+
+    public function getIsSystemAttribute(): bool
+    {
+        // Se compara el nombre guardado: no cambia aunque se esté editando
+        return in_array($this->getOriginal('name'), self::DEL_SISTEMA, true);
+    }
 
     /**
      * Get the users assigned to this role.

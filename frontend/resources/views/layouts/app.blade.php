@@ -28,6 +28,7 @@
     if ($esAdmin) {
         $menu['Administración'] = [
             ['ruta' => 'users.index', 'activo' => 'users.*', 'texto' => 'Usuarios', 'icono' => 'users'],
+            ['ruta' => 'roles.index', 'activo' => 'roles.*', 'texto' => 'Roles', 'icono' => 'shield'],
         ];
     }
 @endphp

@@ -34,7 +34,8 @@ class AutorizacionPorRolTest extends TestCase
     public static function soloAdministrador(): array
     {
         return self::casos([
-            'GET users', 'POST users', 'DELETE users/1', 'GET roles',
+            'GET users', 'POST users', 'DELETE users/1', 'GET roles', 'GET roles/1',
+            'PUT users/1', 'POST roles', 'PUT roles/1', 'DELETE roles/1',
             'POST products', 'PUT products/1', 'PATCH products/1', 'DELETE products/1',
             'POST categories', 'PUT categories/1', 'PATCH categories/1',
             'POST suppliers', 'PUT suppliers/1', 'DELETE suppliers/1', 'POST suppliers/1/products',

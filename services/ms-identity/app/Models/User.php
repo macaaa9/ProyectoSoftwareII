@@ -20,6 +20,11 @@ class User extends Authenticatable
         'email',
         'password',
         'role_id',
+        'active',
+    ];
+
+    protected $casts = [
+        'active' => 'boolean',
     ];
 
     /**

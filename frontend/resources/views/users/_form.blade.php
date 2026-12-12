@@ -21,7 +21,7 @@
 
         <div class="span-2">
             <x-seleccion nombre="role_id" etiqueta="Rol" :opciones="$opcionesRol" :valor="$usuario['role_id'] ?? ''" vacio="Selecciona un rol" :requerido="true"
-                         :ayuda="$esYo ? 'No puedes cambiar tu propio rol.' : 'Administrator gestiona todo el sistema; Seller opera ventas e inventario.'" />
+                         :ayuda="$esYo ? 'No puedes cambiar tu propio rol.' : 'Administrator gestiona todo el sistema; los demás roles consultan y registran movimientos de stock.'" />
         </div>
 
         <x-campo nombre="password" :etiqueta="$esEdicion ? 'Nueva contraseña' : 'Contraseña'" tipo="password" :requerido="! $esEdicion" minlength="8" autocomplete="new-password"
