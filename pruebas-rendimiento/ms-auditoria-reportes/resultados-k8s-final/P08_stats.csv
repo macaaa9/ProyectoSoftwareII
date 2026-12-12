@@ -1,0 +1,3 @@
+Type,Name,Request Count,Failure Count,Median Response Time,Average Response Time,Min Response Time,Max Response Time,Average Content Size,Requests/s,Failures/s,50%,66%,75%,80%,90%,95%,98%,99%,99.9%,99.99%,100%
+GET,GET reportes/quiebres,551,0,31,32.61527974376566,15.64493399928324,83.24744098354131,1910.0,19.0266631787849,0.0,31,33,35,37,43,49,53,58,83,83,83
+,Aggregated,551,0,31,32.61527974376566,15.64493399928324,83.24744098354131,1910.0,19.0266631787849,0.0,31,33,35,37,43,49,53,58,83,83,83

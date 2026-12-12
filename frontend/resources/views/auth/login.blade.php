@@ -1,118 +1,35 @@
+@extends('layouts.auth')
 
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Papiers - Iniciar sesión</title>
+@section('title', 'Iniciar sesión')
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+@section('content')
+<h1>Iniciar sesión</h1>
+<p>Ingresa con tu cuenta para continuar.</p>
 
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f3f4f6;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-        }
+@if (session('exito'))
+    <div class="flash flash--ok" role="status"><x-icon name="check-circle" :size="20" /><span>{{ session('exito') }}</span></div>
+@endif
 
-        .login-container {
-            background: white;
-            padding: 40px;
-            width: 380px;
-            border-radius: 12px;
-            box-shadow: 0 5px 20px rgba(0,0,0,.1);
-        }
+@if ($errors->any())
+    <div class="form-error" role="alert">
+        <x-icon name="alert" :size="18" />
+        <span>{{ $errors->first() }}</span>
+    </div>
+@endif
 
-        h1 {
-            text-align: center;
-            color: #333;
-        }
+<form action="{{ route('login.authenticate') }}" method="POST">
+    @csrf
 
-        p {
-            text-align: center;
-            color: #777;
-        }
+    <label class="label" for="email">Correo electrónico</label>
+    <input class="input" id="email" type="email" name="email" placeholder="Ingrese su correo"
+           value="{{ old('email') }}" autocomplete="username" required autofocus>
 
-        label {
-            display: block;
-            margin-top: 18px;
-        }
+    <label class="label" for="password">Contraseña</label>
+    <input class="input" id="password" type="password" name="password" placeholder="Ingrese su contraseña"
+           autocomplete="current-password" required>
 
-        input {
-            width: 100%;
-            padding: 12px;
-            margin-top: 7px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-        }
+    <button type="submit" class="btn btn--primary">Iniciar sesión</button>
+</form>
 
-        button {
-            width: 100%;
-            margin-top: 25px;
-            padding: 13px;
-            border: none;
-            background: #2563eb;
-            color: white;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-
-        button:hover {
-            background: #1d4ed8;
-        }
-
-        .error {
-            color: red;
-            margin-top: 15px;
-        }
-    </style>
-</head>
-
-<body>
-
-<div class="login-container">
-
-    <h1>PAPIERS</h1>
-    <p>Sistema de gestión de papelería</p>
-
-    @if ($errors->any())
-        <div class="error">
-            {{ $errors->first() }}
-        </div>
-    @endif
-
-    <form action="{{ route('login.authenticate') }}" method="POST">
-
-        @csrf
-
-        <label>Correo electrónico</label>
-        <input
-            type="email"
-            name="email"
-            placeholder="Ingrese su correo"
-            value="{{ old('email') }}"
-            required
-        >
-
-        <label>Contraseña</label>
-        <input
-            type="password"
-            name="password"
-            placeholder="Ingrese su contraseña"
-            required
-        >
-
-        <button type="submit">Iniciar sesión</button>
-
-    </form>
-
-</div>
-
-</body>
-</html>
+<p style="margin: 18px 0 0; text-align: center"><a class="link" href="{{ route('password.request') }}">¿Olvidaste tu contraseña?</a></p>
+@endsection

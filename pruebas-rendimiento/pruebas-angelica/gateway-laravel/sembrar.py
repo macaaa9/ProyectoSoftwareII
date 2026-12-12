@@ -24,10 +24,16 @@ def filas(cuerpo):
 
 
 def main():
+    # El gateway exige JWT: primero se inicia sesion con el administrador (php artisan db:seed en identity)
     try:
-        requests.get(f"{G}/categories", headers=H, timeout=5).raise_for_status()
+        r = requests.post(f"{G}/auth/login", headers=H, timeout=10, json={
+            "email": os.getenv("ADMIN_EMAIL", "admin@papiers.test"),
+            "password": os.getenv("ADMIN_PASSWORD", "Admin12345!"),
+        })
+        r.raise_for_status()
+        H["Authorization"] = f"Bearer {r.json()['access_token']}"
     except Exception as e:  # noqa: BLE001
-        sys.exit(f"El gateway no responde en {G} ({e}). Levanta primero: docker compose up -d")
+        sys.exit(f"No se pudo iniciar sesion en {G}/auth/login ({e}). Levanta el sistema y crea el administrador.")
 
     # Categoría
     cats = filas(requests.get(f"{G}/categories", headers=H).json())

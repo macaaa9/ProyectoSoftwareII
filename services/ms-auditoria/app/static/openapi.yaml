@@ -5,10 +5,12 @@ info:
   description: |
     Registro inalterable de las operaciones que afectan el inventario y las órdenes de compra (RF10, RNF18).
     Los registros **solo** se crean a partir de eventos de RabbitMQ (MovimientoRegistrado, MercanciaRecibida,
-    DevolucionProveedorRegistrada). La API es de solo lectura: PUT, PATCH y DELETE responden 405.
+    DevolucionProveedorRegistrada, OrdenCompraRegistrada). La API es de solo lectura: PUT, PATCH y DELETE responden 405.
     Acceso únicamente a través del API Gateway (que valida el JWT).
 servers:
-  - url: /
+  - { url: /api, description: API Gateway }
+security:
+  - token: []
 paths:
   /auditoria:
     get:
@@ -19,7 +21,7 @@ paths:
         - name: tipo
           in: query
           schema: { type: string, example: SALIDA }
-          description: "Tipo de operación. SALIDA, ENTRADA, AJUSTE, TRASLADO, DEVOLUCION_CLIENTE, RECEPCION_MERCANCIA, DEVOLUCION_PROVEEDOR"
+          description: "Tipo de operación. SALIDA, ENTRADA, AJUSTE, TRASLADO, DEVOLUCION_CLIENTE, RECEPCION_MERCANCIA, DEVOLUCION_PROVEEDOR, ORDEN_CREADA, ORDEN_ENVIADA, ORDEN_CANCELADA"
         - { name: servicio, in: query, schema: { type: string, example: ms-inventario } }
         - { name: referencia, in: query, schema: { type: string, example: OC-15 } }
         - { name: fecha, in: query, schema: { type: string, format: date }, description: Un día completo (hora de Colombia) }
@@ -53,14 +55,20 @@ paths:
     put: { summary: No permitido (inmutable), responses: { "405": { $ref: "#/components/responses/Error" } } }
     delete: { summary: No permitido (inmutable), responses: { "405": { $ref: "#/components/responses/Error" } } }
   /health:
+    servers: [{ url: /api/auditoria }]
     get:
+      security: []
       summary: Readiness (verifica la BD). Usado por Kubernetes y Consul.
       responses: { "200": { description: OK }, "503": { description: BD no disponible } }
   /health/live:
+    servers: [{ url: /api/auditoria }]
     get:
+      security: []
       summary: Liveness
       responses: { "200": { description: OK } }
 components:
+  securitySchemes:
+    token: { type: http, scheme: bearer, bearerFormat: JWT }
   schemas:
     Registro:
       type: object
@@ -72,8 +80,8 @@ components:
         servicio_origen: { type: string, example: ms-inventario }
         tipo_operacion: { type: string, example: MOVIMIENTO_SALIDA }
         producto_id: { type: integer, example: 42 }
-        cantidad_anterior: { type: integer, nullable: true, example: 30 }
-        cantidad_modificada: { type: integer, example: 5 }
+        cantidad_anterior: { type: integer, nullable: true, example: 30, description: "Stock antes del movimiento. En ORDEN_*, unidades pedidas antes del cambio" }
+        cantidad_modificada: { type: integer, example: 5, description: "Unidades movidas. En ORDEN_*: pedidas al crear, anuladas al cancelar y 0 al enviar" }
         motivo: { type: string, nullable: true, example: Venta mostrador }
         referencia: { type: string, nullable: true, example: MOV-981 }
         registrado_en: { type: string, format: date-time }

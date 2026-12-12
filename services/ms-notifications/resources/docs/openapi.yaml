@@ -1,0 +1,198 @@
+openapi: 3.0.3
+info:
+  title: ms-notifications · Papiers
+  version: 1.0.0
+  description: |
+    Registro y estado de notificaciones, y envío de los correos que piden otros servicios.
+    Se usa a través del API Gateway. Salvo donde se indica, exige el token que entrega `POST /auth/login`.
+    "Solo Administrator": con otro rol, el gateway responde 403.
+servers:
+  - { url: /api, description: API Gateway }
+security:
+  - token: []
+paths:
+  /notifications:
+    get:
+      tags: [Notificaciones]
+      summary: Listar notificaciones
+      description: "Las más recientes primero, de 20 en 20."
+      parameters:
+        - { name: user_id, in: query, schema: { type: integer } }
+        - { name: status, in: query, schema: { type: string, enum: [pending, sent, failed, read] } }
+        - { $ref: "#/components/parameters/page" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { allOf: [ { $ref: "#/components/schemas/Paginacion" }, { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Notificacion" } } } } ] } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+    post:
+      tags: [Notificaciones]
+      summary: Registrar una notificación
+      description: "Solo Administrator."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NotificacionNueva" } } }
+      responses:
+        "201":
+          description: Registrada
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { $ref: "#/components/schemas/Notificacion" } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "422": { $ref: "#/components/responses/Invalido" }
+  /notifications/{id}:
+    get:
+      tags: [Notificaciones]
+      summary: Consultar una notificación
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { $ref: "#/components/schemas/Notificacion" } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+    delete:
+      tags: [Notificaciones]
+      summary: Eliminar una notificación
+      description: "Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200": { $ref: "#/components/responses/Mensaje" }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+  /notifications/{id}/read:
+    patch:
+      tags: [Notificaciones]
+      summary: Marcar como leída
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { $ref: "#/components/schemas/Notificacion" } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+  /notifications/{id}/sent:
+    patch:
+      tags: [Notificaciones]
+      summary: Marcar como enviada
+      description: "Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { $ref: "#/components/schemas/Notificacion" } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+  /notifications/{id}/failed:
+    patch:
+      tags: [Notificaciones]
+      summary: Marcar como fallida
+      description: "Solo Administrator."
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean }, message: { type: string }, data: { $ref: "#/components/schemas/Notificacion" } } } } }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/SinPermiso" }
+        "404": { $ref: "#/components/responses/NoExiste" }
+  /emails/password-reset:
+    post:
+      tags: [Correos]
+      summary: Enviar el código de recuperación
+      description: "Lo pide ms-identity. 502: el servidor de correo falló. Interno: lo usan otros servicios y el gateway no lo publica."
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [user_id, email, name, code, minutes], properties: { user_id: { type: integer }, email: { type: string, format: email }, name: { type: string }, code: { type: string, maxLength: 20 }, minutes: { type: integer, minimum: 1 } } } } }
+      responses:
+        "201": { $ref: "#/components/responses/Mensaje" }
+        "422": { $ref: "#/components/responses/Invalido" }
+        "502": { $ref: "#/components/responses/NoDisponible" }
+  /health:
+    get:
+      tags: [Salud]
+      summary: Estado del servicio
+      description: "Interno: lo usan otros servicios y el gateway no lo publica."
+      security: []
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: object, required: [service, status], properties: { service: { type: string }, status: { type: string, example: ok } } } } }
+components:
+  securitySchemes:
+    token: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    page: { name: page, in: query, schema: { type: integer, default: 1 } }
+  responses:
+    Mensaje:
+      description: Operación realizada
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    NoAutenticado:
+      description: Sin token, o token inválido, vencido o anulado
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    SinPermiso:
+      description: El rol no tiene permiso
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    NoExiste:
+      description: No existe
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+    Invalido:
+      description: Datos no válidos o regla de negocio incumplida
+      content: { application/json: { schema: { $ref: "#/components/schemas/Errores" } } }
+    NoDisponible:
+      description: Otro servicio del que depende no responde
+      content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } }
+  schemas:
+    Mensaje:
+      type: object
+      properties:
+        message: { type: string }
+    Errores:
+      type: object
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          description: Mensajes por campo
+          additionalProperties: { type: array, items: { type: string } }
+    Paginacion:
+      type: object
+      required: [current_page, data, last_page, per_page, total]
+      properties:
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+        data: { type: array, items: {} }
+    Notificacion:
+      type: object
+      required: [id, type, title, message, status]
+      properties:
+        id: { type: integer }
+        user_id: { type: integer, nullable: true }
+        type: { type: string, example: password_reset }
+        title: { type: string }
+        message: { type: string }
+        data: { type: object, nullable: true, additionalProperties: true }
+        status: { type: string, enum: [pending, sent, failed, read] }
+        sent_at: { type: string, format: date-time, nullable: true }
+        read_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    NotificacionNueva:
+      type: object
+      required: [type, title, message]
+      properties:
+        user_id: { type: integer, nullable: true }
+        type: { type: string, maxLength: 100, example: aviso }
+        title: { type: string, maxLength: 255 }
+        message: { type: string }
+        data: { type: object, nullable: true, additionalProperties: true }

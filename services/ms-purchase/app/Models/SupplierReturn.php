@@ -2,15 +2,23 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\MovesStock;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SupplierReturn extends Model
 {
-    protected $fillable = ['purchase_order_id', 'product_id', 'quantity', 'reason'];
+    use MovesStock;
 
-    public function purchaseOrder(): BelongsTo
+    protected $fillable = ['purchase_order_id', 'product_id', 'quantity', 'reason', 'user_id', 'status', 'operation_id'];
+
+    public function inventoryPayload(): array
     {
-        return $this->belongsTo(PurchaseOrder::class);
+        return [
+            'operation_id' => $this->operation_id,
+            'concept' => 'supplier_return',
+            'reference' => "OC-{$this->purchase_order_id}",
+            'description' => $this->reason,
+            'items' => [['product_id' => $this->product_id, 'quantity' => $this->quantity]],
+        ];
     }
 }

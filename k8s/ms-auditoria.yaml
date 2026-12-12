@@ -12,10 +12,12 @@ data:
   DB_NAME: db_auditoria
   RABBITMQ_EXCHANGE: papiers.eventos
   RABBITMQ_QUEUE: ms-auditoria.eventos
-  RABBITMQ_ROUTING_KEYS: inventario.movimiento.registrado,compras.mercancia.recibida,compras.devolucion.registrada
+  RABBITMQ_ROUTING_KEYS: inventario.movimiento.registrado,compras.mercancia.recibida,compras.devolucion.registrada,compras.orden.registrada
   CONSUL_URL: http://consul:8500
   APP_TZ: America/Bogota
   LOG_LEVEL: INFO
+  # La tabla la crea sql/schema.sql: el usuario de la app no puede crear, modificar ni borrar (RNF18)
+  AUTO_CREATE_TABLES: "false"
 ---
 apiVersion: v1
 kind: Secret
@@ -26,7 +28,7 @@ type: Opaque
 stringData:
   DB_USER: auditoria
   DB_PASSWORD: auditoria_pass
-  RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2F
+  RABBITMQ_URL: amqp://papiers:papiers123@rabbitmq:5672/%2F
 ---
 # API HTTP: 2 réplicas
 apiVersion: apps/v1
@@ -45,7 +47,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: papiers/ms-auditoria:1.0.0
+          image: papiers/ms-auditoria:1.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8005
@@ -87,7 +89,7 @@ spec:
     spec:
       containers:
         - name: worker
-          image: papiers/ms-auditoria:1.0.0
+          image: papiers/ms-auditoria:1.0
           imagePullPolicy: IfNotPresent
           command: ["python", "-m", "app.consumer"]
           envFrom:
@@ -121,7 +123,7 @@ spec:
   policyTypes: [Ingress]
   ingress:
     - from:
-        - podSelector: { matchLabels: { app: api-gateway } }
+        - podSelector: { matchLabels: { app: gateway } }
         - podSelector: { matchLabels: { app: consul } }
       ports:
         - port: 8005

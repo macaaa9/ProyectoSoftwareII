@@ -2,31 +2,48 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
+use App\Services\JwtService;
 use Closure;
-use Firebase\JWT\JWT;
-use Firebase\JWT\Key;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
+/**
+ * Exige un token vigente: firma válida, no anulado al cerrar sesión, y de un usuario activo cuya
+ * contraseña, rol y estado no han cambiado desde que se emitió.
+ */
 class VerifyJwt
 {
+    public function __construct(private JwtService $jwt)
+    {
+    }
+
     public function handle(Request $request, Closure $next): Response
     {
-        $token = $request->bearerToken();
-
-        if (! $token) {
-            return response()->json(['message' => 'Token not provided'], 401);
+        try {
+            $claims = $this->jwt->decode((string) $request->bearerToken());
+        } catch (Throwable $e) {
+            return $this->rechazar();
         }
 
-        try {
-            $claims = JWT::decode($token, new Key(config('gateway.jwt_secret'), 'HS256'));
-        } catch (Throwable $e) {
-            return response()->json(['message' => 'Invalid or expired token'], 401);
+        $user = User::with('role')->find($claims->sub ?? 0);
+
+        if (! $user || ! $user->active
+            || $user->token_version !== (int) ($claims->ver ?? 0)
+            || DB::table('revoked_tokens')->where('jti', $claims->jti ?? '')->exists()) {
+            return $this->rechazar();
         }
 
         $request->attributes->set('jwt', $claims);
+        $request->setUserResolver(fn () => $user);
 
         return $next($request);
+    }
+
+    private function rechazar(): Response
+    {
+        return response()->json(['message' => 'La sesión ya no es válida. Inicie sesión de nuevo.'], 401);
     }
 }

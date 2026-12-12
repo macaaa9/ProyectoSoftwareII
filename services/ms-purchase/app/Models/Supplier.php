@@ -14,11 +14,6 @@ class Supplier extends Model
         return ['active' => 'boolean'];
     }
 
-    public function supplierProducts(): HasMany
-    {
-        return $this->hasMany(SupplierProduct::class);
-    }
-
     public function purchaseOrders(): HasMany
     {
         return $this->hasMany(PurchaseOrder::class);
